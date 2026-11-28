@@ -408,79 +408,11 @@ body {
 
 .name-hidden .d-label { opacity: 0 !important; display: none !important; }
 
-.desktop-app.expanded-folder {
-    transform: scale(1) !important;
-    background: rgba(15, 15, 15, 0.98);
-    border: 1px solid #444;
-    border-radius: 16px;
-    box-shadow: 0 20px 50px rgba(0,0,0,0.9);
-    cursor: default;
-    z-index: 900 !important;
-    padding: 15px;
-    display: block; 
-}
-
-.folder-header {
-    font-family: var(--font-main);
-    color: #fff;
-    font-weight: bold;
-    font-size: 14px;
-    margin-bottom: 15px;
-    border-bottom: 1px solid #333;
-    padding-bottom: 8px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.folder-header i { color: #888; transition: 0.2s; cursor: pointer; }
-.folder-header i:hover { color: #fff; transform: scale(1.2); }
-
-.folder-grid-expanded {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 15px;
-    max-height: 250px;
-    overflow-y: auto;
-}
-
-.folder-grid-expanded::-webkit-scrollbar { width: 4px; }
-.folder-grid-expanded::-webkit-scrollbar-thumb { background: #555; border-radius: 5px; }
-
-.f-app {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    cursor: pointer;
-    transition: 0.2s;
-}
-
-.f-app:hover { transform: scale(1.1); }
-.f-app img { width: 38px; height: 38px; border-radius: 8px; }
-.f-app span { font-size: 11px; color: #ccc; max-width: 50px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center;}
-
 .desktop-large-mode .desktop-app { width: 90px; height: 90px; }
 .desktop-large-mode .d-icon { width: 70px; height: 70px; }
 .desktop-large-mode .d-label { opacity: 0; pointer-events: none; }
 
-.d-folder-grid {
-    width: 50px;
-    height: 50px;
-    background: rgba(20, 20, 20, 0.8);
-    border: 1px solid #555;
-    border-radius: 12px;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: 1fr 1fr;
-    gap: 2px;
-    padding: 4px;
-    pointer-events: none;
-    backdrop-filter: blur(5px);
-}
-
 .desktop-large-mode .d-folder-grid { width: 70px; height: 70px; padding: 6px; gap: 4px; }
-.d-folder-grid img { width: 100%; height: 100%; object-fit: contain; border-radius: 4px; }
 
 #drag-proxy { position: fixed; z-index: 9999; pointer-events: none; opacity: 0.8; display: none; width: 50px; height: 50px; }
 #drag-proxy img { width: 100%; height: 100%; object-fit: contain; border-radius: 12px; }
@@ -793,16 +725,27 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 .wp-locked { filter: grayscale(1) brightness(0.4); pointer-events: none; border-style: dashed; }
 .close-icon { cursor: pointer; font-size: 1.5rem; color: #fff; }
 
-#toast-container { position: fixed; bottom: 70px; right: 20px; z-index: 99999; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
-.toast-notification { background: #111; border: 1px solid #333; border-radius: 8px; width: 340px; padding: 15px; color: #fff; box-shadow: 0 8px 25px rgba(0,0,0,0.9); transform: translateX(120%); transition: transform 0.4s cubic-bezier(0.2,0.8,0.2,1); pointer-events: auto; cursor: pointer; }
-.toast-notification.show { transform: translateX(0); }
-.toast-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-.toast-app-info { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #888; font-weight: 700; }
-.toast-icon { width: 16px; height: 16px; background: #333; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 10px; }
-.toast-close { color: #888; font-size: 14px; cursor: pointer; transition: 0.2s; }
-.toast-close:hover { color: #fff; }
-.toast-title { font-family: var(--font-main); font-weight: bold; font-size: 15px; margin-bottom: 4px; letter-spacing: 0.5px; }
-.toast-body { font-family: var(--font-main); font-size: 13px; color: #ccc; line-height: 1.4; }
+#toast-container { position: fixed; bottom: 66px; right: 16px; z-index: 99999; display: flex; flex-direction: column; gap: 10px; pointer-events: none; align-items: flex-end; }
+.toast-notification { --tk: var(--accent, #4cc2ff); position: relative; overflow: hidden; width: 380px; max-width: calc(100vw - 24px); box-sizing: border-box; display: grid; grid-template-columns: 42px 1fr 24px; gap: 12px; align-items: start; padding: 14px 12px 20px 14px; border-radius: 16px; color: #fff; background: linear-gradient(180deg, rgba(52,54,63,.9), rgba(30,31,37,.92)); -webkit-backdrop-filter: blur(30px) saturate(1.6); backdrop-filter: blur(30px) saturate(1.6); border: 1px solid rgba(255,255,255,.11); box-shadow: 0 20px 48px rgba(0,0,0,.5), 0 2px 0 rgba(255,255,255,.06) inset; transform: translateX(28px) scale(.96); opacity: 0; transition: transform .45s cubic-bezier(.2,1.15,.3,1), opacity .28s ease; pointer-events: auto; cursor: pointer; }
+.toast-notification::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(170px 90px at 30px 26px, color-mix(in srgb, var(--tk) 26%, transparent), transparent 70%); }
+.toast-notification::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 9px; height: 3px; border-radius: 3px; background: rgba(255,255,255,.1); }
+.toast-notification.show { transform: none; opacity: 1; }
+.toast-ic { position: relative; width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; color: #fff; background: var(--tk); background: linear-gradient(145deg, color-mix(in srgb, var(--tk) 88%, #fff), color-mix(in srgb, var(--tk) 70%, #000)); box-shadow: 0 8px 18px color-mix(in srgb, var(--tk) 38%, transparent), 0 1px 0 rgba(255,255,255,.3) inset; }
+.toast-ic svg { width: 21px; height: 21px; display: block; }
+.toast-ic.img { background: rgba(255,255,255,.09); box-shadow: 0 1px 0 rgba(255,255,255,.12) inset; }
+.toast-ic.img img { width: 28px; height: 28px; object-fit: contain; border-radius: 7px; display: block; }
+.toast-main { position: relative; min-width: 0; }
+.toast-head { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; font-size: 11.5px; letter-spacing: .03em; text-transform: uppercase; font-weight: 600; color: rgba(255,255,255,.55); }
+.toast-time { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 500; opacity: .75; }
+.toast-title { font-family: var(--font-main); font-weight: 650; font-size: 14.5px; line-height: 1.3; margin-bottom: 2px; overflow-wrap: anywhere; }
+.toast-body { font-family: var(--font-main); font-size: 13px; line-height: 1.45; color: rgba(255,255,255,.72); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.toast-close { position: relative; width: 24px; height: 24px; margin: -2px 0 0 0; border-radius: 50%; display: grid; place-items: center; color: rgba(255,255,255,.7); opacity: 0; transition: opacity .15s, background .15s; }
+.toast-close svg { width: 11px; height: 11px; }
+.toast-notification:hover .toast-close { opacity: 1; }
+.toast-close:hover { background: rgba(255,255,255,.16); color: #fff; }
+.toast-bar { position: absolute; left: 14px; right: 14px; bottom: 9px; height: 3px; border-radius: 3px; background: var(--tk); transform-origin: left; z-index: 1; animation: toastbar linear forwards; }
+.toast-notification:hover .toast-bar { animation-play-state: paused; }
+@keyframes toastbar { to { transform: scaleX(0); } }
 
 .faq-box {
   background: #111; border: 1px solid #333; border-radius: 16px; padding: 30px;
@@ -1076,8 +1019,8 @@ html.light .os-win .wc{color:#444}html.light .os-win .wc:hover{background:rgba(0
 html.light #os-ctx{background:rgba(248,248,248,.92);color:#1a1a1a;border-color:rgba(0,0,0,.12);box-shadow:0 18px 50px rgba(0,0,0,.28)}
 html.light #os-ctx .i:hover,html.light #os-ctx .i.hov{background:rgba(0,0,0,.07)}html.light #os-ctx .i svg{stroke:#444}html.light #os-ctx hr{background:rgba(0,0,0,.1)}
 html.light #os-ctx .sub{background:rgba(250,250,250,.97);border-color:rgba(0,0,0,.12)}
-html.light .toast-notification{background:#f9f9f9;border-color:rgba(0,0,0,.1);color:#1a1a1a;box-shadow:0 8px 25px rgba(0,0,0,.25)}
-html.light .toast-body{color:#444}html.light .toast-app-info,html.light .toast-close{color:#666}html.light .toast-icon{background:#ddd;color:#333}
+html.light .toast-notification{background:linear-gradient(180deg,rgba(255,255,255,.94),rgba(244,245,248,.94));border-color:rgba(0,0,0,.08);color:#16181d;box-shadow:0 16px 38px rgba(20,24,40,.22),0 2px 0 rgba(255,255,255,.9) inset}html.light .toast-notification::after{background:rgba(0,0,0,.09)}html.light .toast-ic.img{background:rgba(0,0,0,.05);box-shadow:none}html.light .toast-head{color:rgba(0,0,0,.5)}
+html.light .toast-body{color:#4a4f5a}html.light .toast-close{color:#666}html.light .toast-close:hover{background:rgba(0,0,0,.08);color:#000}
 html.light #wallpaper-menu{background:#f3f3f3;border-color:rgba(0,0,0,.15);color:#1a1a1a}
 html.light .wp-modal-header{border-bottom-color:rgba(0,0,0,.1)}html.light .wp-modal-header h2,html.light .wp-modal-header i{color:#1a1a1a}
 html.light .loop-label,html.light .segmented-control label span{color:#333}
@@ -1146,7 +1089,7 @@ html.light .os-win .win-title,html.light .os-win .win-title span{color:#222!impo
 html.os-font body,html.os-font button,html.os-font input,html.os-font select,html.os-font #oobe,html.os-font #oobe button,html.os-font #oobe input{font-family:var(--os-font)!important}
 html[data-corners=sharp] .os-win{border-radius:0!important}html[data-corners=round] .os-win{border-radius:22px!important;overflow:hidden}
 html[data-glass=off] #dock-container{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-html.no-anim *,html.no-anim *::before,html.no-anim *::after{transition:none!important;animation:none!important}
+
 #oobe .opick{width:32px;height:32px;border-radius:50%;overflow:hidden;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.15);background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);cursor:pointer;position:relative}#oobe .opick input{position:absolute;inset:-10px;opacity:0;cursor:pointer;width:60px;height:60px}
 #oobe .ofonts{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:300px;overflow:auto}#oobe .ofonts button{text-align:left;border:2px solid transparent;border-radius:8px;background:#fff;padding:9px 11px;cursor:pointer;color:#1b1b1b}#oobe .ofonts b{display:block;font-size:15px}#oobe .ofonts span{font-size:11px;color:#667}#oobe .ofonts button.on{border-color:var(--oacc,#0067c0)}
 #oobe .owps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:300px;overflow:auto}#oobe .owps button{border:2px solid transparent;border-radius:8px;background:#fff;padding:5px;cursor:pointer;font-size:12px;color:#1b1b1b}#oobe .owps i{display:grid;place-items:center;height:56px;border-radius:5px;background:#1c2a4a center/cover;color:#fff;font-style:normal;margin-bottom:4px}#oobe .owps button.on{border-color:var(--oacc,#0067c0)}
@@ -1458,3 +1401,361 @@ input,textarea,[contenteditable="true"],[contenteditable=""]{-webkit-user-select
 input::selection,textarea::selection,[contenteditable]::selection{background:rgba(255,255,255,.25)!important}
 #desk-icons,#desk-icons *,.desktop-app,.desktop-app *,.dock-item,.dock-item *,.pinned-item,.pinned-item *,.rec-item,.rec-item *,#drag-proxy,#drag-proxy *{-webkit-user-drag:none!important;-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;outline:none!important}
 img{-webkit-user-drag:none}
+
+/* ===== Windows 11 window geometry: 8px corners, 32px title bar, 46px caption buttons ===== */
+.window.os-win{border-radius:8px;overflow:hidden}
+.os-win .win-header{height:32px;border-radius:7px 7px 0 0;padding-left:12px}
+.os-win .win-title{font-size:12px!important;font-weight:400!important;gap:8px}
+.os-win .win-title img{width:16px;height:16px;border-radius:0}
+.os-win .wc{width:46px}
+.os-win .wc svg{width:10px;height:10px;stroke-width:1.1}
+.os-win .wc.x{border-radius:0 7px 0 0}
+.os-win .wc.x:hover{background:#c42b1c}
+.os-win.max,.os-win.max .win-header,.os-win.max .wc.x{border-radius:0}
+html[data-corners=sharp] .os-win,html[data-corners=sharp] .os-win .win-header,html[data-corners=sharp] .os-win .wc.x{border-radius:0!important}
+html[data-corners=round] .os-win{border-radius:12px!important}
+
+/* no falling snow, no blue/pink blur blobs, no screen wash over the wallpaper */
+#snow-fx{display:none!important}
+#wp-fallback::before,#wp-fallback::after,#lock-screen::before,#lock-screen::after{display:none!important}
+#wp-wash{display:none!important}
+
+/* "Windows 11" corner option: 8px windows and cards, 4px buttons and fields */
+html[data-corners=win11] .os-win,html[data-corners=win11] .os-win .win-header{border-radius:8px!important}
+html[data-corners=win11] #oobe .ocard{border-radius:8px}html[data-corners=win11] #oobe .ill{border-radius:6px}
+html[data-corners=win11] #oobe .oin,html[data-corners=win11] #oobe .opt,html[data-corners=win11] #oobe .otile,html[data-corners=win11] #oobe .olist,html[data-corners=win11] #oobe .bt .ac,html[data-corners=win11] #oobe .oup,html[data-corners=win11] #oobe .oms,html[data-corners=win11] #oobe .oseg,html[data-corners=win11] #oobe .oseg button{border-radius:4px}
+html[data-corners=win11] .flyout,html[data-corners=win11] .ctx,html[data-corners=win11] .start-menu,html[data-corners=win11] #start-menu{border-radius:8px}
+html[data-corners=win11] button,html[data-corners=win11] input,html[data-corners=win11] select,html[data-corners=win11] .btn{border-radius:4px}
+
+/* boot: animated diamond; lock screen: static diamond */
+img.win-logo{width:130px;height:130px;filter:drop-shadow(0 0 22px rgba(255,255,255,.18))}
+.l-logo{width:84px;height:84px;filter:drop-shadow(0 6px 18px rgba(0,0,0,.45))}
+#lock-screen.lock-light .l-logo{filter:drop-shadow(0 6px 18px rgba(0,0,0,.3))}
+
+/* ===== OOBE v3: pure black backdrop, droplet-glass window, accent stays put ===== */
+#oobe,html.light #oobe{background:#000!important}
+#oobe #obg,html.light #oobe #obg{display:none!important}
+html.light #oobe::after{display:none}
+#oobe .omark{display:none!important}
+#oobe{--o-acc:var(--oacc,#000000);--o-onacc:#fff}
+#oobe .bt .ac:hover{background:var(--o-acc)!important;filter:brightness(1.18)}
+#oobe .bt .ac{background:var(--o-acc)!important;border:1px solid rgba(255,255,255,.3)!important}
+#oobe .bt .ac.dis{background:var(--o-field)!important}
+#oobe .opt.on,#oobe .otile.on{background:var(--o-sel);border-color:rgba(255,255,255,.55)}
+#oobe .ocard{position:relative;border:1px solid rgba(255,255,255,.2);background:
+ radial-gradient(120% 80% at 12% 0%,rgba(255,255,255,.16),transparent 45%),
+ linear-gradient(135deg,rgba(255,255,255,.1),rgba(255,255,255,.015) 38%,rgba(255,255,255,.05) 100%),
+ url(Icons/glass-drops.jpg) center/cover,rgba(8,9,12,.5);
+ background-blend-mode:normal,normal,screen,normal;
+ -webkit-backdrop-filter:blur(26px) saturate(1.6) brightness(1.15);backdrop-filter:blur(26px) saturate(1.6) brightness(1.15);
+ box-shadow:0 40px 110px rgba(0,0,0,.85),0 0 0 1px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.4),inset 0 -1px 0 rgba(255,255,255,.08),inset 0 0 60px rgba(255,255,255,.035)}
+#oobe .ocard::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.1) 42%,transparent 54%);mix-blend-mode:screen}
+#oobe .ocard.fin{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}#oobe .ocard.fin::after{display:none}
+#oobe .ill{background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.3);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+html.light #oobe .ocard{background:
+ radial-gradient(120% 80% at 12% 0%,rgba(255,255,255,.7),transparent 50%),
+ linear-gradient(135deg,rgba(255,255,255,.55),rgba(255,255,255,.2) 45%,rgba(255,255,255,.4)),
+ url(Icons/glass-drops.jpg) center/cover,rgba(235,240,250,.6);background-blend-mode:normal,normal,soft-light,normal}
+html.light #oobe .ill{background:linear-gradient(160deg,rgba(255,255,255,.7),rgba(255,255,255,.25))}
+
+/* backdrop stays black until a wallpaper is picked, then shows that wallpaper blurred */
+#oobe.wpbg #obg,html.light #oobe.wpbg #obg{display:block!important;filter:blur(38px) brightness(.55) saturate(1.3)}
+html.light #oobe.wpbg #obg{filter:blur(38px) brightness(.8) saturate(1.1)}
+
+/* ===== OOBE v4: clear glass over soft black-and-white blur (no texture) ===== */
+#oobe,html.light #oobe{background:#000!important}
+#oobe::before{content:"";position:absolute;inset:-10%;z-index:0;pointer-events:none;background:
+ radial-gradient(38% 42% at 22% 30%,rgba(255,255,255,.34),transparent 70%),
+ radial-gradient(34% 40% at 80% 24%,rgba(255,255,255,.22),transparent 70%),
+ radial-gradient(40% 44% at 70% 82%,rgba(255,255,255,.3),transparent 72%),
+ radial-gradient(30% 34% at 14% 86%,rgba(255,255,255,.16),transparent 70%);
+ filter:blur(30px);animation:obw 26s ease-in-out infinite alternate}
+@keyframes obw{from{transform:translate3d(-2%,-1%,0) scale(1)}to{transform:translate3d(3%,2%,0) scale(1.08)}}
+html.light #oobe::after{display:none}
+#oobe .ocard{background:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.04) 45%,rgba(255,255,255,.08))!important;
+ -webkit-backdrop-filter:blur(34px) saturate(1.35);backdrop-filter:blur(34px) saturate(1.35);
+ border:1px solid rgba(255,255,255,.26);
+ box-shadow:0 30px 90px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.45),inset 0 0 0 1px rgba(255,255,255,.04)}
+#oobe .ocard::after{background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.07) 46%,transparent 58%)}
+#oobe .ocard.fin{background:none!important;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+#oobe .ill{background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.3);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+html.light #oobe .ocard{background:linear-gradient(135deg,rgba(255,255,255,.55),rgba(255,255,255,.28) 50%,rgba(255,255,255,.42))!important;border-color:rgba(255,255,255,.7)}
+html.light #oobe .ill{background:rgba(255,255,255,.35)!important}
+#oobe .ocard>*{position:relative;z-index:1}
+#oobe .ocard>.oback{position:absolute}
+
+/* ===== OOBE v5: calmer, flatter, drifting black-and-white backdrop ===== */
+/* two blurred layers of soft white light that wander slowly and out of step with each other */
+#oobe::before,#oobe::after,html.light #oobe::after{content:"";display:block;position:absolute;inset:-25%;z-index:0;pointer-events:none;filter:blur(46px);will-change:transform}
+#oobe::before{background:
+ radial-gradient(30% 34% at 24% 30%,rgba(255,255,255,.30),transparent 70%),
+ radial-gradient(26% 30% at 74% 68%,rgba(255,255,255,.24),transparent 70%),
+ radial-gradient(20% 24% at 52% 14%,rgba(255,255,255,.14),transparent 70%);
+ animation:obA 75s ease-in-out infinite alternate}
+#oobe::after,html.light #oobe::after{background:
+ radial-gradient(28% 32% at 78% 26%,rgba(255,255,255,.22),transparent 70%),
+ radial-gradient(34% 36% at 20% 76%,rgba(255,255,255,.20),transparent 72%),
+ radial-gradient(18% 22% at 60% 52%,rgba(255,255,255,.12),transparent 70%);
+ animation:obB 110s ease-in-out infinite alternate}
+@keyframes obA{0%{transform:translate3d(-9%,-6%,0) rotate(0) scale(1)}50%{transform:translate3d(7%,9%,0) rotate(7deg) scale(1.1)}100%{transform:translate3d(10%,-5%,0) rotate(-5deg) scale(1.04)}}
+@keyframes obB{0%{transform:translate3d(8%,7%,0) rotate(0) scale(1.06)}50%{transform:translate3d(-9%,-4%,0) rotate(-8deg) scale(1)}100%{transform:translate3d(-4%,10%,0) rotate(5deg) scale(1.12)}}
+
+/* typography: plain system type, normal tracking, lighter weights */
+#oobe,#oobe button,#oobe input{font-family:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif!important}
+#oobe h1{font-size:24px;font-weight:600;letter-spacing:0;line-height:1.25;margin:0 0 8px}
+#oobe .ds{font-size:13.5px;line-height:1.5;margin:0 0 20px}
+#oobe .rt{padding:30px 36px 22px 36px}
+#oobe .fintxt{font-weight:400;letter-spacing:0}
+
+/* card: clear glass (as in v4), softer edges */
+#oobe .ocard{background:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.04) 45%,rgba(255,255,255,.08))!important;border:1px solid rgba(255,255,255,.26);border-radius:14px;padding:12px;
+ -webkit-backdrop-filter:blur(34px) saturate(1.35);backdrop-filter:blur(34px) saturate(1.35);
+ box-shadow:0 30px 90px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.45),inset 0 0 0 1px rgba(255,255,255,.04)}
+#oobe .ocard::before{display:none!important}
+#oobe .ocard::after{display:block!important;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.07) 46%,transparent 58%)}
+#oobe .ocard.fin{background:none!important;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+#oobe .ocard.fin::after{display:none!important}
+html.light #oobe .ocard{background:linear-gradient(135deg,rgba(255,255,255,.55),rgba(255,255,255,.28) 50%,rgba(255,255,255,.42))!important;border-color:rgba(255,255,255,.7);box-shadow:0 30px 90px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.8)}
+
+/* illustration side: glass inset like before, artwork in greys */
+#oobe .ill{background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.3);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+html.light #oobe .ill{background:rgba(255,255,255,.35)!important}
+#oobe .ill svg{filter:grayscale(1);opacity:.9}
+
+/* controls: flat, small radii, thin borders, no glow */
+#oobe .oin,#oobe .opt,#oobe .otile,#oobe .olist,#oobe .ovibe button,#oobe .ofonts button,#oobe .owps button,#oobe .ocor button,#oobe .otog,#oobe .oup,#oobe .oaddf input:not([type=file]){border-radius:6px}
+#oobe .oin:focus{box-shadow:none;border-color:var(--o-fg)}
+#oobe .oseg,#oobe .oseg button,#oobe .oli{border-radius:6px}
+#oobe .oseg button.on{box-shadow:none}
+#oobe .bt .ac{border-radius:6px;padding:9px 30px;font-size:13.5px;font-weight:600;box-shadow:none;border:1px solid rgba(255,255,255,.28)!important}
+#oobe .bt .ac:active{transform:none}
+#oobe .oback{border-radius:6px;width:30px;height:30px;font-size:18px}
+#oobe .oprev{box-shadow:inset 0 0 0 1px var(--o-line)}
+#oobe .otog i{border-radius:10px}
+#oobe .ovibe button.on,#oobe .ofonts button.on,#oobe .owps button.on,#oobe .ocor button.on,#oobe .oa.on{box-shadow:none}
+
+/* ===== OOBE v6: truly clear glass, no illustration panel ===== */
+#oobe,html.light #oobe{--o-fg:#f5f6f8;--o-mut:rgba(245,246,248,.66);--o-line:rgba(255,255,255,.16);--o-field:rgba(255,255,255,.07);--o-field-h:rgba(255,255,255,.14);--o-seg-on:rgba(255,255,255,.16);--o-sel:rgba(255,255,255,.14);--o-err:#ff9d93;color:var(--o-fg)}
+#oobe .ill,#oobe .ocard::after{display:none!important}
+#oobe .ocard,html.light #oobe .ocard{grid-template-columns:1fr!important;width:min(500px,94vw);min-height:0;padding:10px;border-radius:16px;
+ background:rgba(255,255,255,.035)!important;border:1px solid rgba(255,255,255,.22);
+ -webkit-backdrop-filter:blur(16px) saturate(1.25);backdrop-filter:blur(16px) saturate(1.25);
+ box-shadow:0 20px 60px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.3)}
+#oobe .ocard.fin,html.light #oobe .ocard.fin{background:none!important;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;width:auto}
+#oobe .rt{padding:28px 30px 20px}
+#oobe .ostat{display:none}
+
+/* ===== OOBE v7: streaky motion-blur backdrop (canvas) replaces the round blobs ===== */
+#oobe::before,#oobe::after,html.light #oobe::after{display:none!important}
+#obgfx{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;transform:scale(1.08);filter:blur(5px) contrast(1.15)}
+
+/* ===== OOBE v8: barbed-wire canvas, crisp (no blur/scale) ===== */
+#obgfx{transform:none!important;filter:none!important}
+
+/* ===== OOBE v9: GIF backdrop ===== */
+#oobe img#obgfx{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;pointer-events:none;transform:none!important;filter:none!important;background:#000}
+
+/* ===== lock screen refresh: no logo, soft scrim, light clock, glass hint pill, status icons ===== */
+#lock-ui::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.32) 0%,rgba(0,0,0,0) 34%,rgba(0,0,0,0) 58%,rgba(0,0,0,.55) 100%)}
+#lock-ui .lock-content{top:13vh!important}
+.l-time{font-weight:300!important;letter-spacing:-3px!important;text-shadow:0 10px 50px rgba(0,0,0,.5)!important}
+.l-date{font-weight:500!important;font-size:clamp(18px,2.2vw,26px)!important;margin-top:10px!important;opacity:.95}
+.l-day{margin-top:16px!important;opacity:.6!important;letter-spacing:8px!important}
+.lock-hint{bottom:6vh!important;animation:none!important;pointer-events:none}
+.lock-hint b{display:inline-flex;align-items:center;gap:12px;padding:11px 22px;border-radius:999px;font:500 14.5px var(--font-main);letter-spacing:.3px;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.26);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 8px 30px rgba(0,0,0,.28);transition:background .25s}
+#lock-screen:hover .lock-hint b{background:rgba(255,255,255,.22)}
+.lh-chev{width:9px;height:9px;border-top:2px solid #fff;border-left:2px solid #fff;transform:rotate(45deg);margin-top:4px;animation:lhUp 1.8s ease-in-out infinite}
+@keyframes lhUp{0%,100%{transform:translateY(2px) rotate(45deg);opacity:.5}50%{transform:translateY(-3px) rotate(45deg);opacity:1}}
+.lock-status{position:absolute;right:34px;bottom:5.6vh;display:flex;align-items:center;gap:14px;color:#fff;opacity:.85;filter:drop-shadow(0 2px 8px rgba(0,0,0,.45))}
+
+/* boot: loading GIF under the gem */
+#win-boot{gap:40px}
+.win-spin-gif{width:150px;height:auto;display:block;pointer-events:none;user-select:none}
+
+/* ===== lock screen v3: ambient glow, glass user chip, greeting, minute bar, quick launch ===== */
+#lock-ui::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 60% 45% at 50% 28%,rgba(255,255,255,.10),transparent 70%),radial-gradient(ellipse 120% 80% at 50% 120%,rgba(0,0,0,.55),transparent 60%);mix-blend-mode:normal}
+#lock-ui .lock-content{transform:translate3d(var(--lpx,0px),var(--lpy,0px),0);transition:transform .25s ease-out;top:12vh!important}
+.l-time{background:linear-gradient(180deg,#fff 25%,rgba(255,255,255,.66) 100%);-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent;text-shadow:none!important;filter:drop-shadow(0 10px 36px rgba(0,0,0,.45));font-variant-numeric:tabular-nums}
+.l-greet,.l-bar{opacity:0;transform:translateY(30px)}
+#lock-screen.active .l-greet{animation:slideUpTxt .6s cubic-bezier(.2,.8,.2,1) forwards .65s}
+#lock-screen.active .l-bar{animation:slideUpTxt .6s cubic-bezier(.2,.8,.2,1) forwards .8s}
+.l-greet{order:4;margin-top:26px;font:500 clamp(15px,1.7vw,20px) 'Segoe UI Variable','Segoe UI',var(--font-main),sans-serif;color:#fff;letter-spacing:.2px;opacity:.9;text-shadow:0 2px 16px rgba(0,0,0,.55)}
+.l-bar{order:5;margin-top:16px;width:150px;height:3px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.l-bar i{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,var(--accent),#fff);transition:width 1s linear}
+.lk-top{position:absolute;top:26px;left:30px;right:30px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+.lk-user{display:inline-flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border-radius:999px;color:#fff;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.22);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 8px 26px rgba(0,0,0,.25);font:500 14px var(--font-main)}
+.lk-av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;color:var(--onacc,#000);background:var(--accent) center/cover}
+.lk-user svg{opacity:.8}
+.lk-quick{position:absolute;left:0;right:0;bottom:15vh;display:flex;justify-content:center;gap:14px;pointer-events:none}
+.lk-q{pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:8px;width:88px;padding:14px 6px 10px;border-radius:16px;color:#fff;cursor:pointer;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);box-shadow:0 10px 30px rgba(0,0,0,.28);font:500 12px var(--font-main);transition:transform .18s,background .18s;opacity:0;transform:translateY(24px)}
+#lock-screen.active .lk-q{animation:slideUpTxt .55s cubic-bezier(.2,.8,.2,1) forwards}
+#lock-screen.active .lk-q:nth-child(1){animation-delay:.95s}#lock-screen.active .lk-q:nth-child(2){animation-delay:1.05s}#lock-screen.active .lk-q:nth-child(3){animation-delay:1.15s}#lock-screen.active .lk-q:nth-child(4){animation-delay:1.25s}
+.lk-q:hover{background:rgba(255,255,255,.22);transform:translateY(-4px)!important}
+.lk-q img{width:36px;height:36px;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
+.lock-status{display:none!important}
+.lk-top .lock-status{display:flex!important;position:static}
+@media (max-height:620px){.lk-quick{display:none}}
+@media (max-width:560px){.lk-q{width:70px}}
+
+/* ===== smooth full screen: no window lag while the screen size changes ===== */
+html.vpchg .window.os-win,html.vpchg .window.os-win.anim,html.vpchg .window.os-win iframe{transition:none!important;animation:none!important}
+html.vpchg .window.os-win iframe{will-change:auto}
+
+/* ===== auto-hide taskbar ===== */
+html.tb-auto #dock-container,html.tb-auto #tray{transition:transform .22s cubic-bezier(.2,.9,.3,1),opacity .18s}
+html.tb-auto.tb-hide #dock-container,html.tb-auto.tb-hide #tray{transform:translateY(calc(100% + 2px))!important;opacity:0;pointer-events:none}
+html.tb-auto.tb-hide #dock-container *,html.tb-auto.tb-hide #tray *{pointer-events:none}
+#tb-hot{position:fixed;left:0;right:0;bottom:0;height:6px;z-index:calc(var(--z-dock) + 2);display:none}
+html.tb-auto #tb-hot{display:block}
+
+/* ---------- Taskbar styles: Windows 11 (default) and macOS ---------- */
+#mac-bar{display:none}
+html[data-tbstyle="mac"] #dock-container{left:50%!important;right:auto!important;bottom:10px!important;width:auto!important;height:auto!important;transform:translateX(-50%)!important;border:1px solid rgba(255,255,255,.2)!important;border-radius:22px!important;padding:6px 10px 9px!important;gap:6px!important;align-items:flex-end!important;background:rgba(30,30,36,.45)!important;backdrop-filter:blur(28px) saturate(1.6)!important;-webkit-backdrop-filter:blur(28px) saturate(1.6)!important;box-shadow:0 14px 40px rgba(0,0,0,.38)}
+html[data-tbstyle="mac"] .dock-item{width:52px;height:52px;border-radius:12px;transform-origin:50% 100%;transition:transform .1s ease-out;background:none!important}
+html[data-tbstyle="mac"] .dock-item img{width:46px;height:46px;border-radius:11px}
+html[data-tbstyle="mac"] .dock-item.running::after,html[data-tbstyle="mac"] .dock-item.running.front::after{bottom:-5px;width:4px;height:4px;border-radius:50%;opacity:.85;box-shadow:none;background:#fff}
+html[data-tbstyle="mac"] .dock-sep{height:40px;margin:0 4px;align-self:center}
+html[data-tbstyle="mac"] #mac-bar{display:flex;position:fixed;top:0;left:0;right:0;height:28px;z-index:calc(var(--z-dock) + 1);align-items:center;padding:0 16px;gap:20px;font:500 13px var(--os-font,system-ui,sans-serif);color:#fff;background:rgba(20,20,26,.4);backdrop-filter:blur(24px) saturate(1.5);-webkit-backdrop-filter:blur(24px) saturate(1.5);pointer-events:none}
+html[data-tbstyle="mac"] #mac-bar b{font-weight:700}
+html[data-tbstyle="mac"] #tray{top:0!important;bottom:auto!important;height:28px!important;color:#fff}
+html[data-tbstyle="mac"] #tray .tray-btn{height:28px;border-radius:0}
+html[data-tbstyle="mac"] #tray-show{display:none!important}
+html[data-tbstyle="mac"] #tray-clock{flex-direction:row!important;gap:8px!important;align-items:center!important;font-size:13px;padding:0 10px}
+html[data-tbstyle="mac"].tb-auto.tb-hide #dock-container{transform:translate(-50%,calc(100% + 24px))!important}
+html[data-tbstyle="mac"].tb-auto.tb-hide #tray{transform:none!important;opacity:1;pointer-events:auto}
+html[data-tbstyle="mac"].tb-auto.tb-hide #tray *{pointer-events:auto}
+html.light[data-tbstyle="mac"] #dock-container{background:rgba(245,245,248,.5)!important;border-color:rgba(255,255,255,.7)!important}
+html.light[data-tbstyle="mac"] #mac-bar,html.light[data-tbstyle="mac"] #tray{color:#111}
+html.light[data-tbstyle="mac"] #mac-bar{background:rgba(245,245,248,.5)}
+html.light[data-tbstyle="mac"] #tray .tray-btn svg{stroke:#111}
+html[data-tbstyle="mac"] #tray{z-index:calc(var(--z-dock) + 3)!important}
+/* mac style, second pass: taller bar, menus, room under the bar, a dock that doesn't collide */
+html[data-tbstyle="mac"] #mac-bar{height:30px;gap:18px;padding:0 14px;font-size:13px;font-weight:400;background:rgba(18,18,24,.55);border-bottom:1px solid rgba(255,255,255,.08)}
+html[data-tbstyle="mac"] #mac-bar .mm{opacity:.92}
+html[data-tbstyle="mac"] #mac-bar #mac-app{font-weight:700}
+html[data-tbstyle="mac"] #tray{height:30px!important;z-index:calc(var(--z-dock) + 3)!important;right:6px!important}
+html[data-tbstyle="mac"] #tray .tray-btn{height:30px}
+html[data-tbstyle="mac"] #desk-icons{top:52px!important}
+html[data-tbstyle="mac"] .hud-day,html[data-tbstyle="mac"] .l-day{margin-top:34px}
+html[data-tbstyle="mac"] #dock-container{gap:10px!important;padding:7px 12px 10px!important;border-radius:20px!important;background:rgba(36,38,46,.5)!important;border:1px solid rgba(255,255,255,.18)!important}
+html[data-tbstyle="mac"] .dock-item{width:50px;height:50px;margin:0}
+html[data-tbstyle="mac"] .dock-item img{width:44px;height:44px;object-fit:contain;border-radius:10px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}
+html[data-tbstyle="mac"] .dock-item:hover,html[data-tbstyle="mac"] .dock-item.active{background:none!important}
+/* mac dock: just the launcher and your apps, no Windows search / all-apps buttons */
+html[data-tbstyle="mac"] .dock-item[title="Search"],html[data-tbstyle="mac"] .dock-item[title="All apps"]{display:none!important}
+html[data-tbstyle="mac"] .dock-start img{width:40px;height:40px;filter:none}
+
+/* ---------- Notifications: flat system toast (no glow, tile or progress bar) ---------- */
+.toast-notification{display:block!important;position:relative;width:360px;padding:12px 14px 13px!important;border-radius:8px!important;background:#2c2c2e!important;border:1px solid rgba(255,255,255,.09)!important;box-shadow:0 8px 24px rgba(0,0,0,.4)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;overflow:visible}
+.toast-notification::before,.toast-notification::after,.toast-bar{display:none!important}
+.toast-ic,.toast-ic.img{position:absolute;left:14px;top:12px;width:16px;height:16px;border-radius:3px;background:none!important;box-shadow:none!important;display:block;color:#fff}
+.toast-ic svg{width:16px;height:16px;stroke-width:2}
+.toast-ic.img img{width:16px;height:16px;border-radius:2px}
+.toast-head{padding-left:24px;margin:0 22px 8px 0;font-size:12px!important;font-weight:400!important;letter-spacing:0!important;text-transform:none!important;color:rgba(255,255,255,.65)}
+.toast-time{display:none}
+.toast-title{font-size:14px!important;font-weight:600!important;margin-bottom:2px!important;color:#fff}
+.toast-body{font-size:13px!important;line-height:1.4!important;color:rgba(255,255,255,.7)!important}
+.toast-close{position:absolute;right:8px;top:8px;margin:0;opacity:0;width:22px;height:22px;border-radius:4px}
+html.light .toast-notification{background:#f3f3f3!important;border-color:rgba(0,0,0,.08)!important;box-shadow:0 8px 24px rgba(0,0,0,.18)!important}
+html.light .toast-ic{color:#222}html.light .toast-head{color:#555}html.light .toast-title{color:#111}html.light .toast-body{color:#444!important}
+html[data-tbstyle="mac"] #toast-container{top:40px;bottom:auto;right:12px}
+html[data-tbstyle="mac"] .toast-notification{border-radius:14px!important;background:rgba(40,40,44,.78)!important;backdrop-filter:blur(30px) saturate(1.6)!important;-webkit-backdrop-filter:blur(30px) saturate(1.6)!important}
+/* mac style: nothing at the top. Tray stays at the bottom-right beside the dock */
+html[data-tbstyle="mac"] #mac-bar{display:none!important}
+html[data-tbstyle="mac"] #tray{top:auto!important;bottom:10px!important;right:12px!important;height:52px!important;color:#fff;z-index:calc(var(--z-dock) + 1)!important}
+html[data-tbstyle="mac"] #tray .tray-btn{height:44px;border-radius:10px}
+html[data-tbstyle="mac"] #tray-clock{flex-direction:column!important;gap:0!important;align-items:flex-end!important;font-size:12px}
+html[data-tbstyle="mac"] #desk-icons{top:0!important}
+html[data-tbstyle="mac"] .hud-day,html[data-tbstyle="mac"] .l-day{margin-top:0}
+html[data-tbstyle="mac"] #toast-container{top:auto;bottom:76px;right:16px}
+html[data-tbstyle="mac"].tb-auto.tb-hide #tray{transform:translateY(120%)!important;opacity:0}
+/* mac dock, third pass: glass shelf tinted by your accent, uniform squircle tiles */
+html[data-tbstyle="mac"] #dock-container{gap:12px!important;padding:9px 14px 11px!important;border-radius:26px!important;
+ background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.07)),color-mix(in srgb,var(--accent,#4cc2ff) 14%,rgba(24,26,34,.5))!important;
+ border:1px solid rgba(255,255,255,.28)!important;backdrop-filter:blur(34px) saturate(1.8)!important;-webkit-backdrop-filter:blur(34px) saturate(1.8)!important;
+ box-shadow:0 20px 50px rgba(0,0,0,.45),0 0 0 1px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.35),0 12px 36px -10px color-mix(in srgb,var(--accent,#4cc2ff) 55%,transparent)!important}
+html[data-tbstyle="mac"] .dock-item{width:56px;height:56px;border-radius:15px;background:linear-gradient(160deg,rgba(255,255,255,.28),rgba(255,255,255,.08))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 4px 10px rgba(0,0,0,.3);display:grid;place-items:center}
+html[data-tbstyle="mac"] .dock-item img{width:38px;height:38px;border-radius:9px;filter:none}
+html[data-tbstyle="mac"] .dock-start img{width:36px;height:36px}
+html[data-tbstyle="mac"] .dock-item.running::after,html[data-tbstyle="mac"] .dock-item.running.front::after{bottom:-7px;width:5px;height:5px;background:var(--accent,#4cc2ff);box-shadow:0 0 8px var(--accent,#4cc2ff);opacity:1}
+html[data-tbstyle="mac"] .dock-sep{background:rgba(255,255,255,.3);width:1px;height:44px}
+html[data-tbstyle="mac"] #tray{background:rgba(24,26,34,.4);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:0 10px;bottom:14px!important;height:48px!important}
+/* notifications, final: frosted card with a real app icon, like a system notification */
+.toast-notification{width:370px;padding:12px 14px 12px 64px!important;min-height:64px;border-radius:18px!important;background:rgba(38,40,48,.62)!important;border:1px solid rgba(255,255,255,.14)!important;backdrop-filter:blur(36px) saturate(1.7)!important;-webkit-backdrop-filter:blur(36px) saturate(1.7)!important;box-shadow:0 14px 40px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.14)!important}
+.toast-ic,.toast-ic.img{left:14px;top:14px;width:38px;height:38px;border-radius:10px;background:rgba(255,255,255,.14)!important;display:grid;place-items:center}
+.toast-ic.img img{width:28px;height:28px;border-radius:6px}
+.toast-ic svg{width:20px;height:20px}
+.toast-head{padding-left:0;margin:0 22px 3px 0;font-size:11.5px!important;text-transform:uppercase!important;letter-spacing:.06em!important;font-weight:600!important;color:rgba(255,255,255,.6)}
+.toast-time{display:block;margin-left:auto;text-transform:none;letter-spacing:0;font-weight:400;opacity:.6;font-size:11.5px}
+.toast-title{font-size:14.5px!important}
+html.light .toast-notification{background:rgba(250,250,252,.72)!important;border-color:rgba(255,255,255,.7)!important}
+html.light .toast-ic{background:rgba(0,0,0,.07)!important}
+/* mac style = the original Cine OS dock: a small floating black pill, thin grey outline, icons lift on hover */
+html[data-tbstyle="mac"] #dock-container{bottom:15px!important;height:52px!important;padding:0 15px!important;gap:12px!important;align-items:center!important;border-radius:18px!important;background:rgba(10,10,10,.8)!important;border:1px solid #333!important;backdrop-filter:blur(10px)!important;-webkit-backdrop-filter:blur(10px)!important;box-shadow:none!important}
+html[data-tbstyle="mac"] .dock-item{width:40px!important;height:40px!important;border-radius:12px!important;background:none!important;box-shadow:none!important;transform:none!important;transition:all .2s ease}
+html[data-tbstyle="mac"] .dock-item:hover{background:rgba(255,255,255,.1)!important;transform:translateY(-5px)!important}
+html[data-tbstyle="mac"] .dock-item img,html[data-tbstyle="mac"] .dock-start img{width:28px!important;height:28px!important;border-radius:6px!important;filter:none}
+html[data-tbstyle="mac"] .dock-sep{width:1px!important;height:24px!important;background:#555!important;margin:0 4px!important}
+html[data-tbstyle="mac"] .dock-item.running::after,html[data-tbstyle="mac"] .dock-item.running.front::after{bottom:-6px!important;width:6px!important;height:4px!important;border-radius:3px!important;background:#fff!important;box-shadow:none!important;opacity:.9}
+html[data-tbstyle="mac"] .dock-item.running.front::after{width:18px!important;box-shadow:0 0 8px #fff!important}
+html[data-tbstyle="mac"] #tray{bottom:15px!important;height:52px!important;border-radius:18px!important;background:rgba(10,10,10,.8)!important;border:1px solid #333!important;backdrop-filter:blur(10px)!important}
+html.light[data-tbstyle="mac"] #dock-container,html.light[data-tbstyle="mac"] #tray{background:rgba(245,245,248,.85)!important;border-color:rgba(0,0,0,.12)!important}
+
+/* Xbox menu / games: the window covers the whole screen, taskbar included */
+.window.xb-full{position:fixed!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;transform:none!important;margin:0!important;border:0!important;border-radius:0!important;z-index:99990!important}
+.window.xb-full .win-header,.window.xb-full .resize-handle{display:none!important}
+.window.xb-full .win-body,.window.xb-full .win-content,.window.xb-full iframe{height:100%!important;top:0!important}
+
+/* macOS taskbar: apps open full screen and cover the top bar; the dock floats above */
+html[data-tbstyle="mac"] #mac-bar{z-index:calc(var(--z-windows) - 1)!important}
+
+/* the Xbox opening video plays with nothing over it */
+html.xb-intro #dock-container,html.xb-intro #tray{opacity:0!important;pointer-events:none!important;transition:opacity .25s}
+/* Xbox "Smoother gameplay": while a game runs, nothing else competes for the GPU */
+html.xb-perf *,html.xb-perf *::before,html.xb-perf *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition-duration:0s!important;animation-duration:0s!important;animation-iteration-count:1!important}
+html.xb-perf .window.os-win:not(#win-xbox) iframe,html.xb-perf #wallpaper video,html.xb-perf video.wp,html.xb-perf #desktop video{visibility:hidden!important}
+
+/* ===== folders: a glass tile on the desktop, and a small panel that opens under it ===== */
+.d-folder-grid{width:54px;height:54px;box-sizing:border-box;padding:6px;border-radius:15px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:3px;pointer-events:none;
+  background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 4px 12px rgba(0,0,0,.35);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3)}
+.d-folder-grid img{width:100%;height:100%;object-fit:contain;border-radius:5px;display:block}
+.d-folder-grid .d-more{display:grid;place-items:center;font:600 11px/1 var(--font-main,system-ui);color:#fff;border-radius:5px;background:rgba(255,255,255,.14)}
+.desktop-large-mode .d-folder-grid{width:74px;height:74px;padding:8px;gap:4px;border-radius:20px}
+#folder-pop{position:fixed;z-index:2000;width:292px;box-sizing:border-box;padding:14px 12px 12px;border-radius:20px;color:#fff;font-family:var(--font-main,system-ui,sans-serif);
+  background:rgba(28,29,33,.8);backdrop-filter:blur(28px) saturate(1.5);-webkit-backdrop-filter:blur(28px) saturate(1.5);box-shadow:0 18px 50px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.1);
+  opacity:0;transform:translateY(-6px) scale(.98);transform-origin:top center;transition:opacity .16s ease,transform .16s ease}
+#folder-pop.on{opacity:1;transform:none}
+.fp-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:0 6px 10px}
+.fp-head b{font-size:14px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fp-head span{font-size:12px;color:rgba(255,255,255,.55);flex:none}
+.fp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;max-height:264px;overflow-y:auto}
+.fp-grid::-webkit-scrollbar{width:6px}.fp-grid::-webkit-scrollbar-thumb{background:rgba(255,255,255,.22);border-radius:6px}
+.f-app{display:flex;flex-direction:column;align-items:center;gap:7px;padding:10px 4px 8px;border:0;border-radius:12px;background:none;color:inherit;font:inherit;cursor:pointer;transition:background .12s}
+.f-app:hover,.f-app:focus-visible{background:rgba(255,255,255,.1);outline:0}.f-app:active{background:rgba(255,255,255,.16)}
+.f-app img{width:44px;height:44px;border-radius:11px;object-fit:contain;filter:drop-shadow(0 3px 5px rgba(0,0,0,.4))}
+.f-app span{font-size:11.5px;line-height:1.25;max-width:78px;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:rgba(255,255,255,.88)}
+
+/* folder icon hides while its folder is open, returns on close */
+.desktop-app{transition:opacity .18s ease,transform .18s ease}
+.desktop-app.folder-open{opacity:0;transform:scale(.85);pointer-events:none}
+
+/* ===== Motion layer: windows, dock, menus, desktop. Always on. ===== */
+:root{--e1:cubic-bezier(.22,1,.36,1);--e2:cubic-bezier(.34,1.56,.64,1)}
+@keyframes winOpen{from{opacity:0;transform:scale(.93) translateY(14px)}}
+.window.os-win.active:not(.minimized){animation:winOpen .38s var(--e2) backwards}
+.window.os-win{transition:opacity .26s var(--e1),transform .34s var(--e2),box-shadow .3s,border-radius .25s}
+.window.closing{opacity:0!important;transform:scale(.92) translateY(10px)!important;pointer-events:none!important;transition:opacity .2s ease-in,transform .22s ease-in!important}
+.window.os-win.minimized{transition:opacity .24s ease-in,transform .32s cubic-bezier(.5,0,.75,0)}
+.os-win .wc{transition:background .15s,color .15s,transform .15s var(--e1)}.os-win .wc:active{transform:scale(.9)}
+.dock-item{transition:transform .3s var(--e2),background .2s,box-shadow .2s}
+.dock-item:hover{transform:translateY(-8px) scale(1.14)}.dock-item:active{transform:translateY(-2px) scale(.94)}
+.dock-item img{transition:transform .3s var(--e2)}
+.dock-item.running::after{transition:width .3s var(--e2),opacity .25s,box-shadow .25s}
+@keyframes dockIn{from{opacity:0;translate:0 28px}}
+#dock-container{animation:dockIn .7s var(--e1) .15s backwards}
+@keyframes iconIn{from{opacity:0;scale:.8}}
+.desktop-icon,.desk-icon,#desktop .icon{animation:iconIn .5s var(--e2) backwards;transition:background .18s,scale .25s var(--e2)}
+.desktop-icon:hover,.desk-icon:hover,#desktop .icon:hover{scale:1.06}
+#start-menu,#qs-panel,#cal-panel,#wid-panel,#power-pop{transition:opacity .26s var(--e1),transform .32s var(--e2)}
+.toast-notification{transition:transform .45s var(--e2),opacity .3s var(--e1)}
+button,.btn{transition:background-color .18s,color .18s,border-color .18s,box-shadow .22s,transform .2s var(--e1),opacity .2s}

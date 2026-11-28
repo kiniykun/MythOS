@@ -15,7 +15,7 @@ const UF = path.join(DATA, 'users.json'), SF = path.join(DATA, 'sessions.json');
 const DAY = 864e5, SESSION_MS = 30 * DAY;
 
 function load(f, d) { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return d; } }
-function save(f, o) { const t = f + '.tmp'; fs.writeFileSync(t, JSON.stringify(o), { mode: 0o600 }); fs.renameSync(t, f); }
+function save(f, o) { const t = f + '.tmp'; fs.writeFileSync(t, JSON.stringify(o), { mode: 0o600 }); fs.renameSync(t, f); try { require('./persist').queue(f); } catch (e) {} }
 let users = load(UF, {}), sessions = load(SF, {});
 (function prune() { const n = Date.now(); for (const k in sessions) if (sessions[k].exp < n) delete sessions[k]; save(SF, sessions); })();
 
@@ -129,6 +129,33 @@ async function api(req, res, p) {
       const old = users[email]; users[email] = { email, name, created: old ? old.created : new Date().toISOString() }; save(UF, users);
       return send(res, 200, { token: newSession(email), user: pub(users[email]) });
     }
+    if (req.method === 'POST' && p === '/api/xbox-profile') {
+      /* Turns a Microsoft token (scope XboxLive.signin) into the person's Xbox gamertag, gamerscore and picture.
+         The Xbox Live sign-in servers can't be called straight from a browser, so this does it. Nothing is stored. */
+      if (limited('xb:' + ip(req), 20, 6e5)) return send(res, 429, { error: 'Too many tries. Wait a few minutes and try again.' });
+      hit('xb:' + ip(req));
+      const b = await body(req, 8192), tk = String(b.token || '');
+      if (tk.length < 20 || tk.length > 6000 || /[^A-Za-z0-9._~+\/=-]/.test(tk)) return send(res, 400, { error: 'That Microsoft sign-in didn’t look right.' });
+      const J = { 'Content-Type': 'application/json', Accept: 'application/json' };
+      try {
+        const a = await fetch('https://user.auth.xboxlive.com/user/authenticate', { method: 'POST', headers: { ...J, 'x-xbl-contract-version': '1' }, signal: AbortSignal.timeout(10000),
+          body: JSON.stringify({ Properties: { AuthMethod: 'RPS', SiteName: 'user.auth.xboxlive.com', RpsTicket: 'd=' + tk }, RelyingParty: 'http://auth.xboxlive.com', TokenType: 'JWT' }) });
+        if (!a.ok) return send(res, 401, { error: 'Xbox didn’t accept that sign-in.' });
+        const ua = await a.json();
+        const x = await fetch('https://xsts.auth.xboxlive.com/xsts/authorize', { method: 'POST', headers: { ...J, 'x-xbl-contract-version': '1' }, signal: AbortSignal.timeout(10000),
+          body: JSON.stringify({ Properties: { UserTokens: [ua.Token], SandboxId: 'RETAIL' }, RelyingParty: 'http://xboxlive.com', TokenType: 'JWT' }) });
+        if (!x.ok) { let xe = {}; try { xe = await x.json(); } catch (e) {} const code = String(xe.XErr || '');
+          return send(res, 200, { noXbox: true, error: code === '2148916233' ? 'This Microsoft account doesn’t have an Xbox profile yet.' : code === '2148916238' ? 'Child accounts need an adult to allow this in Xbox family settings.' : 'Couldn’t get an Xbox profile for this account.' }); }
+        const xs = await x.json(), uhs = xs.DisplayClaims && xs.DisplayClaims.xui && xs.DisplayClaims.xui[0] && xs.DisplayClaims.xui[0].uhs;
+        if (!uhs || !xs.Token) return send(res, 502, { error: 'Xbox sent something unexpected.' });
+        const pr = await fetch('https://profile.xboxlive.com/users/me/profile/settings?settings=Gamertag,GameDisplayPicRaw,Gamerscore', { headers: { Authorization: 'XBL3.0 x=' + uhs + ';' + xs.Token, 'x-xbl-contract-version': '3', Accept: 'application/json' }, signal: AbortSignal.timeout(10000) });
+        if (!pr.ok) return send(res, 502, { error: 'Couldn’t read the Xbox profile.' });
+        const pj = await pr.json(), u = (pj.profileUsers && pj.profileUsers[0]) || {}, g = {};
+        (u.settings || []).forEach(function (t) { g[t.id] = t.value; });
+        const pic = /^https:\/\/[a-z0-9.-]+\.(xboxlive|microsoft|xbox)\.com\//i.test(String(g.GameDisplayPicRaw || '')) ? String(g.GameDisplayPicRaw).slice(0, 600) : '';
+        return send(res, 200, { gamertag: clean(g.Gamertag, 32), gamerscore: Math.max(0, parseInt(g.Gamerscore, 10) || 0), pic });
+      } catch (e) { return send(res, 502, { error: 'Couldn’t reach Xbox.' }); }
+    }
     if (req.method === 'GET' && p === '/api/me') { const a = authed(req); return a ? send(res, 200, pub(a.user)) : send(res, 401, { error: 'Signed out.' }); }
     if (req.method === 'POST' && p === '/api/logout') { const a = authed(req); if (a) { delete sessions[a.key]; save(SF, sessions); } return send(res, 200, { ok: true }); }
     let m;
@@ -184,7 +211,14 @@ function serveFile(req, res, file) {
 http.createServer((req, res) => {
   let p; try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch (e) { res.writeHead(400); return res.end(); }
   if (p.indexOf('\0') >= 0) { res.writeHead(400); return res.end(); }
+  if (p === '/sjt') return require('./proxy').sjt(req, res);   // Scramjet transport relay
   if (p === '/px') return require('./proxy').handle(req, res);   // Drift browser proxy
+  if (p === '/ai') return require('./proxy').ai(req, res);   // Assistant (key stays on the server)
+  if (p === '/lyr') return require('./proxy').lyrics(req, res);   // more lyrics sources for Music
+  if (p === '/jam') return require('./proxy').jamendo(req, res);   // Jamendo lookups for Music
+  if (p === '/fc') return require('./proxy').frameCheck(req, res);
+  if (p === '/fav') return require('./proxy').favicon(req, res);   // real site icons for Drift shortcuts
+  if (p === '/sc' || p === '/sc/stream') return require('./soundcloud').handle(req, res, p);   // SoundCloud search + audio for Music   // can this game page be embedded?
   if (p.startsWith('/api/')) return api(req, res, p);
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
   if (p === '/insights') { res.writeHead(301, { Location: '/insights/' }); return res.end(); }

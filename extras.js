@@ -51,6 +51,108 @@ function tell(t,m){try{if(window.showNotification)showNotification(t,m);else if(
 function poll(){var l=window.OSControllers(),now={};l.forEach(function(c){now[c.index]=c;if(!cur[c.index])tell('Controller connected',c.name+' ('+c.type+')')});Object.keys(cur).forEach(function(k){if(!now[k])tell('Controller disconnected',cur[k].name)});cur=now}
 window.addEventListener('gamepadconnected',poll);window.addEventListener('gamepaddisconnected',poll);setInterval(poll,600);
 })();
-/* keep maximized windows exactly filling the screen above the taskbar */
-(function(){function fit(){var d=document.getElementById('dock-container'),dh=Math.round(d?d.getBoundingClientRect().height:48)||48;[].forEach.call(document.querySelectorAll('.window.os-win.max'),function(w){w.style.left='0px';w.style.top='0px';w.style.width=innerWidth+'px';w.style.height=(innerHeight-dh)+'px'})}
-setInterval(fit,400);window.addEventListener('resize',fit)})();
+/* keep maximized windows exactly filling the screen above the taskbar.
+   Runs the moment the screen size changes (full screen on/off, rotate, resize) with transitions switched off,
+   so windows never lag behind, flash over the taskbar or show a gap. */
+(function(){
+var root=document.documentElement,raf=0,tm=0;
+function dockH(){if(root.classList.contains('tb-auto'))return 0;var d=document.getElementById('dock-container'),h=Math.round(d?d.offsetHeight:48)||48;return h>90?48:h}
+function fit(){var dh=dockH(),W=innerWidth,H=innerHeight-dh;[].forEach.call(document.querySelectorAll('.window.os-win.max'),function(w){var s=w.style;
+ if(s.left!=='0px')s.left='0px';if(s.top!=='0px')s.top='0px';if(s.width!==W+'px')s.width=W+'px';if(s.height!==H+'px')s.height=H+'px'})}
+function burst(){root.classList.add('vpchg');fit();cancelAnimationFrame(raf);raf=requestAnimationFrame(function(){fit();raf=requestAnimationFrame(fit)});
+ clearTimeout(tm);tm=setTimeout(function(){fit();root.classList.remove('vpchg')},450)}
+window.addEventListener('resize',burst);
+['fullscreenchange','webkitfullscreenchange'].forEach(function(n){document.addEventListener(n,burst)});
+window.addEventListener('orientationchange',burst);
+window.mythosFitWindows=burst;
+setInterval(fit,1500);
+})();
+
+/* auto-hide taskbar (right-click the taskbar > Auto-hide taskbar) */
+(function(){
+var root=document.documentElement,hide=0,hot=null;
+function menusOpen(){return !!document.querySelector('#start-menu.open,#app-drawer[open],.flyout.open,#os-ctx:popover-open,#os-ctx.on')}
+function over(){var d=document.getElementById('dock-container'),t=document.getElementById('tray');return (d&&d.matches(':hover'))||(t&&t.matches(':hover'))||(hot&&hot.matches(':hover'))}
+function show(){clearTimeout(hide);root.classList.remove('tb-hide')}
+function later(){clearTimeout(hide);hide=setTimeout(function(){if(!root.classList.contains('tb-auto'))return;if(over()||menusOpen()){later();return}root.classList.add('tb-hide')},450)}
+function want(){if(window.sysConfig&&sysConfig.tbAuto)return true;/* macOS style: a maximized window tucks the dock away until the pointer returns to the bottom */return root.getAttribute('data-tbstyle')==='mac'&&!!document.querySelector('.window.os-win.max:not(.minimized)')}
+window.applyTaskbar=function(){var on=want();root.classList.toggle('tb-auto',on);
+ if(on){root.classList.add('tb-hide')}else{root.classList.remove('tb-hide')}
+ if(window.mythosFitWindows)mythosFitWindows()};
+function init(){hot=document.createElement('div');hot.id='tb-hot';document.body.appendChild(hot);
+ hot.addEventListener('mouseenter',show);hot.addEventListener('pointerdown',show);
+ ['dock-container','tray'].forEach(function(i){var el=document.getElementById(i);if(!el)return;el.addEventListener('mouseenter',show);el.addEventListener('mouseleave',later)});
+ hot.addEventListener('mouseleave',later);
+ document.addEventListener('pointerdown',function(){if(root.classList.contains('tb-auto'))later()},true);
+ /* keep it up while Start, the app list, quick settings or a menu is open */
+ setInterval(function(){if(root.classList.contains('tb-auto')&&root.classList.contains('tb-hide')&&menusOpen())show()},300);
+ setInterval(function(){if(want()!==root.classList.contains('tb-auto'))applyTaskbar();if(root.classList.contains('xb-intro')&&!document.getElementById('win-xbox'))root.classList.remove('xb-intro')},300);
+ applyTaskbar()}
+if(document.body)init();else document.addEventListener('DOMContentLoaded',init)
+})();
+
+/* ===== lock screen v3 behaviour ===== */
+(function(){
+ var $=function(i){return document.getElementById(i)};
+ function cfg(){try{return window.sysConfig||{}}catch(e){return{}}}
+ function greet(){var h=new Date().getHours(),g=h<5?'Good night':h<12?'Good morning':h<18?'Good afternoon':'Good evening',n=cfg().userName||'';var e=$('lock-greet');if(e)e.textContent=g+(n?', '+n:'');
+  var nm=$('lk-nm'),av=$('lk-av'),c=cfg();if(nm)nm.textContent=c.userName||'User';if(av){av.textContent=(c.userName||'U').charAt(0).toUpperCase();if(c.avatarImg){av.style.backgroundImage='url("'+c.avatarImg+'")';av.textContent=''}else av.style.backgroundImage=''}}
+ function sec(){var e=$('lock-sec');if(e)e.style.width=((new Date().getSeconds()+1)/60*100)+'%'}
+ greet();sec();setInterval(sec,1000);setInterval(greet,30000);
+ /* quick launch */
+ var q=$('lk-quick');
+ function quick(){if(!q||q.children.length)return;var A=window.APPS||{};[['xbox','Xbox'],['music','Music'],['browser','Browser'],['customize','Customize']].forEach(function(p){var a=A[p[0]];if(!a)return;var b=document.createElement('div');b.className='lk-q';b.setAttribute('role','button');b.tabIndex=0;b.innerHTML='<img alt="" src="'+a.icon+'"><span>'+p[1]+'</span>';
+   function go(ev){ev.stopPropagation();try{unlockSystem()}catch(e){}setTimeout(function(){try{openWindow(p[0])}catch(e){}},750)}
+   b.onclick=go;b.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go(e)}};q.appendChild(b)})}
+ quick();
+ /* soft parallax on the clock */
+ var ls=$('lock-screen');if(ls)ls.addEventListener('mousemove',function(e){var x=(e.clientX/innerWidth-.5)*2,y=(e.clientY/innerHeight-.5)*2,c=ls.querySelector('.lock-content');if(c){c.style.setProperty('--lpx',(x*-10).toFixed(1)+'px');c.style.setProperty('--lpy',(y*-6).toFixed(1)+'px')}});
+ /* battery */
+ try{if(navigator.getBattery)navigator.getBattery().then(function(b){function u(){var e=$('lk-bat');if(e)e.textContent=Math.round(b.level*100)+'%'}u();b.addEventListener('levelchange',u)}).catch(function(){})}catch(e){}
+})();
+
+
+/* ---------- macOS taskbar: menu bar at the top and a dock that grows under the pointer ---------- */
+(function(){
+ var bar=document.createElement('div');bar.id='mac-bar';bar.innerHTML='<b>MythOS</b><span id="mac-app">Desktop</span><span class="mm">File</span><span class="mm">Edit</span><span class="mm">View</span><span class="mm">Window</span><span class="mm">Help</span>';document.body.appendChild(bar);
+ setInterval(function(){if(document.documentElement.getAttribute('data-tbstyle')!=='mac')return;var t='Desktop';try{var w=document.querySelector('.window.active .win-title,.os-win.active .win-title');if(w&&w.textContent.trim())t=w.textContent.trim()}catch(e){}var a=document.getElementById('mac-app');if(a&&a.textContent!==t)a.textContent=t},600);
+ var dc=null;function reset(){[].forEach.call(dc.querySelectorAll('.dock-item'),function(i){i.style.transform=''})}
+ document.addEventListener('mousemove',function(e){if(document.documentElement.getAttribute('data-tbstyle')!=='mac')return;dc=dc||document.getElementById('dock-container');if(!dc)return;
+  var r=dc.getBoundingClientRect();if(e.clientY<r.top-30||e.clientY>r.bottom+10||e.clientX<r.left-30||e.clientX>r.right+30){if(dc._mag){dc._mag=0;reset()}return}
+  dc._mag=1;[].forEach.call(dc.querySelectorAll('.dock-item'),function(i){var b=i.getBoundingClientRect(),d=Math.abs(e.clientX-(b.left+b.width/2));i.style.transform='translateY(-'+(14*Math.exp(-(d*d)/6000)).toFixed(1)+'px) scale('+(1+.3*Math.exp(-(d*d)/6000)).toFixed(3)+')'})});
+})();
+
+/* Bluetooth: tell the user when a device connects or disconnects.
+   Browsers don't let a web page list every Bluetooth device nearby, so MythOS watches what it can see:
+   1) devices you add in Settings > Bluetooth & devices (connect / disconnect events)
+   2) headphones, speakers and mics (they appear as audio devices the moment they connect)
+   3) game controllers (handled above) */
+(function(){
+var N=navigator,state={},busy={},tracked={};
+function tell(t,m){try{if(window.showNotification)showNotification(t,m)}catch(e){}}
+function nm(d){return(d&&d.name)||'Bluetooth device'}
+function track(d){if(!d||tracked[d.id])return;tracked[d.id]=1;
+ d.addEventListener('gattserverdisconnected',function(){if(state[d.id]){state[d.id]=0;tell('Bluetooth device disconnected',nm(d))}});
+ d.addEventListener('advertisementreceived',function(){if(state[d.id]||busy[d.id]||!d.gatt)return;busy[d.id]=1;
+  d.gatt.connect().then(function(){state[d.id]=1;tell('Bluetooth device connected',nm(d))}).catch(function(){}).then(function(){busy[d.id]=0})});
+ if(d.watchAdvertisements)d.watchAdvertisements().catch(function(){})}
+/* called by Settings right after you add a device */
+window.OSBluetooth={supported:!!N.bluetooth,
+ add:function(d){track(d);tell('Bluetooth device added',nm(d));if(!d||!d.gatt)return;busy[d.id]=1;
+  d.gatt.connect().then(function(){state[d.id]=1;tell('Bluetooth device connected',nm(d))}).catch(function(){tell('Not connected yet','Turn on '+nm(d)+' and keep it close. MythOS will tell you when it connects.')}).then(function(){busy[d.id]=0})}};
+if(N.bluetooth&&N.bluetooth.getDevices)N.bluetooth.getDevices().then(function(l){l.forEach(track)}).catch(function(){});
+/* audio devices: headphones, speakers and mics show up here as soon as they connect */
+if(N.mediaDevices&&N.mediaDevices.enumerateDevices&&N.mediaDevices.addEventListener){
+ var known=null,KN={audiooutput:'Speaker or headphones',audioinput:'Microphone'};
+ function snap(){return N.mediaDevices.enumerateDevices().then(function(l){var o={};l.forEach(function(d){if(KN[d.kind]&&d.deviceId&&d.deviceId!=='default'&&d.deviceId!=='communications')o[d.kind+':'+(d.groupId||d.deviceId)+':'+d.deviceId]={l:d.label,k:d.kind};});return o}).catch(function(){return null})}
+ snap().then(function(s){known=s});
+ var dt;N.mediaDevices.addEventListener('devicechange',function(){clearTimeout(dt);dt=setTimeout(function(){snap().then(function(n){if(!n||!known){known=n;return}
+  Object.keys(n).forEach(function(k){if(!known[k])tell('Audio device connected',n[k].l||KN[n[k].k])});
+  Object.keys(known).forEach(function(k){if(!n[k])tell('Audio device disconnected',known[k].l||KN[known[k].k])});known=n})},500)})}
+})();
+
+
+/* Store apps that are behind: tell the user once the desktop is up */
+(function(){function tellUpdates(){try{if(!window.MythosApps||!MythosApps.updatable)return;var u=MythosApps.updatable();u.forEach(function(id,i){setTimeout(function(){try{showNotification('Update needed',(APPS[id]&&APPS[id].title||id)+' needs to be updated. Open the MythOS Store, then Updates, and press Update.')}catch(e){}},i*1800)})}catch(e){}}
+window.OSTellAppUpdates=tellUpdates;
+var w=window.__osUpd||Promise.resolve();w.then(function(){setTimeout(tellUpdates,9000)})})();

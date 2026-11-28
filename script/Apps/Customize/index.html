@@ -39,9 +39,11 @@ input[type=color]{width:34px;height:30px;border:0;padding:0;background:none;curs
 .chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 12px}.chips button{padding:5px 14px;border-radius:999px;background:var(--card2);box-shadow:inset 0 0 0 1px var(--line);color:var(--mut);font-weight:500}.chips button:hover{filter:brightness(1.12)}.chips button.on{background:var(--accent);color:var(--onacc);box-shadow:none}.chips .cnt{margin-left:auto;color:var(--mut);font-size:12px}
 .wc .tg{position:absolute;left:8px;top:8px;padding:2px 7px;border-radius:999px;background:rgba(20,20,22,.62);backdrop-filter:blur(6px);color:#fff;font-size:10.5px;font-weight:600;letter-spacing:.03em;pointer-events:none}.wc .ad{top:auto;bottom:34px;left:8px}
 .wc:focus-visible{box-shadow:0 0 0 2px var(--fg)}.wc.on .nm::before{content:"In use \00B7  ";color:var(--accent)}
+.bprev{height:200px;border-radius:10px;background:#000;box-shadow:inset 0 0 0 1px var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}.bprev img.ic{width:96px;height:96px;object-fit:contain}.bprev img.ld{width:96px;height:auto}
+.bi{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}.bc{position:relative;border-radius:10px;background:#000;aspect-ratio:1;cursor:pointer;box-shadow:inset 0 0 0 1px var(--line);display:grid;place-items:center;transition:transform .15s}.bc:hover{transform:translateY(-2px)}.bc.on{box-shadow:0 0 0 2px var(--accent)}.bc img{width:70%;height:70%;object-fit:contain;margin-bottom:14px}.bc .nm{position:absolute;left:0;right:0;bottom:0;padding:16px 8px 6px;text-align:center;background:linear-gradient(transparent,rgba(0,0,0,.8));color:#fff;font-weight:500;font-size:12px;border-radius:0 0 10px 10px;pointer-events:none}.bc.on .nm::before{content:"In use \00B7  ";color:var(--accent)}
 .empty{grid-column:1/-1;text-align:center;color:var(--mut);padding:30px 0}
 </style></head><body>
-<header><h1>Customize</h1><div class="tabs" id="tabs"><button data-t="wp" class="on">Background</button><button data-t="font">Fonts</button><button data-t="look">Colors &amp; style</button></div></header>
+<header><h1>Customize</h1><div class="tabs" id="tabs"><button data-t="wp" class="on">Background</button><button data-t="font">Fonts</button><button data-t="look">Colors &amp; style</button><button data-t="boot">Boot icon</button></div></header>
 <main>
 <div class="pg on" id="wp">
  <div class="hero" id="hero"><div class="lab"><div><b id="hn">Bloom</b><br><small id="hm">Current background</small></div></div></div>
@@ -70,7 +72,13 @@ input[type=color]{width:34px;height:30px;border:0;padding:0;background:none;curs
  <div class="cap">Style</div><div class="grp"><div class="row"><div class="t"><b>Window corners</b><small>How round windows look</small></div><select id="cor"><option value="sharp">Sharp</option><option value="default">Default</option><option value="round">Round</option></select></div>
  <div class="row"><div class="t"><b>Transparency effects</b><small>Frosted glass on the taskbar and menus</small></div><label class="sw"><input type="checkbox" id="tr"><i></i></label></div>
  <div class="row"><div class="t"><b>MythOS cursor</b><small>Use the MythOS light cursor everywhere</small></div><label class="sw"><input type="checkbox" id="cu"><i></i></label></div>
- <div class="row"><div class="t"><b>Animation effects</b><small>Smooth window and menu motion</small></div><label class="sw"><input type="checkbox" id="an"><i></i></label></div></div>
+</div>
+</div>
+<div class="pg" id="boot">
+ <div class="bprev" id="bprev"></div>
+ <div class="cap" style="margin-top:18px">Choose a boot icon</div>
+ <div class="bi" id="bi"></div>
+ <div class="hint">This icon shows on the startup screen above the loading animation. It changes the next time MythOS starts.</div>
 </div>
 </main>
 <script>window.alert=function(m){parent.OSDlg.alert(m)};
@@ -84,7 +92,7 @@ tone();theme();try{new MutationObserver(theme).observe(P.document.documentElemen
 function fontsCss(){[].forEach.call(P.document.querySelectorAll('link[href*="fonts.googleapis.com"]'),function(l){if(!document.querySelector('link[href="'+l.href+'"]')){var n=document.createElement('link');n.rel='stylesheet';n.href=l.href;document.head.appendChild(n)}});var s=P.document.getElementById('oscustomfonts'),m=$('cf')||document.head.appendChild(Object.assign(document.createElement('style'),{id:'cf'}));m.textContent=s?s.textContent:''}
 var CHK='<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>';
 /* tabs */
-function show(t){[].forEach.call(document.querySelectorAll('.tabs button'),function(b){b.classList.toggle('on',b.dataset.t===t)});[].forEach.call(document.querySelectorAll('.pg'),function(p){p.classList.toggle('on',p.id===t)});if(t==='font'){fontsCss();drawFonts()}if(t==='wp')drawWp()}
+function show(t){[].forEach.call(document.querySelectorAll('.tabs button'),function(b){b.classList.toggle('on',b.dataset.t===t)});[].forEach.call(document.querySelectorAll('.pg'),function(p){p.classList.toggle('on',p.id===t)});if(t==='font'){fontsCss();drawFonts()}if(t==='wp')drawWp();if(t==='boot')drawBoot()}
 window.showTab=show;[].forEach.call(document.querySelectorAll('.tabs button'),function(b){b.onclick=function(){show(b.dataset.t)}});
 /* ---------- wallpapers ---------- */
 function mode(){return P.wpMode||'both'}
@@ -115,6 +123,12 @@ $('oAdapt').onchange=function(){save('wpAdapt',this.checked);try{P.applyTheme()}
 $('oLoop').onchange=function(){save('wpLoop',this.checked);try{P.initWallpapers()}catch(e){}};
 $('oFit').onchange=function(){save('wpFit',this.value)};
 $('wf').onchange=function(){var f=this.files[0];this.value='';if(!f)return;P.addCustomWallpaper(f).then(function(k){P.setWallpaper(k,false,true);drawWp()},function(e){alert(e.message)})};
+/* ---------- boot icon ---------- */
+function drawBoot(){var cur=cfg.bootIcon||'gem',L=P.BOOT_ICONS||[],d=L.filter(function(b){return b.id===cur})[0]||L[0];if(!d)return;
+ $('bprev').innerHTML='<img class="ic" alt="" src="'+esc(d.src)+'"><img class="ld" alt="" src="Icons/boot-loading.gif">';
+ $('bi').innerHTML=L.map(function(b){return'<div class="bc'+(b.id===d.id?' on':'')+'" data-b="'+esc(b.id)+'" tabindex="0"><img alt="" src="'+esc(b.src)+'"><div class="nm">'+esc(b.name)+(b.id==='gem'?' (default)':'')+'</div></div>'}).join('')}
+$('bi').onclick=function(e){var c=e.target.closest('[data-b]');if(!c)return;save('bootIcon',c.dataset.b);drawBoot()};
+$('bi').onkeydown=function(e){if(e.key==='Enter'||e.key===' '){var c=e.target.closest('[data-b]');if(c){e.preventDefault();c.click()}}};
 /* ---------- fonts ---------- */
 function drawFonts(){var cur=cfg.font||'Default',cust=(cfg.customFonts||[]).map(function(c){return c.name});
  $('fl').innerHTML=P.fontList().map(function(n){return'<div class="fc'+(n===cur?' on':'')+'" data-n="'+esc(n)+'"><div class="aa" style="font-family:'+esc(P.fontStack(n)).replace(/&quot;/g,"'")+'">Aa Bb 123</div><div class="nm">'+esc(n)+(cust.indexOf(n)>-1?' · yours':'')+'</div>'+(cust.indexOf(n)>-1?'<button class="x" data-x="'+esc(n)+'" title="Remove font">&times;</button>':'')+'</div>'}).join('');
@@ -129,14 +143,13 @@ $('gadd').onclick=addG;$('gn').onkeydown=function(e){e.stopPropagation();if(e.ke
 var AC=['#4cc2ff','#0a84ff','#7b6cff','#c26bff','#ff5c9a','#ff5b5b','#ff9f0a','#ffd60a','#30d158','#2dd4bf','#8e8e93'];
 function drawLook(){var th=cfg.theme||'dark';[].forEach.call(document.querySelectorAll('.tcard'),function(c){c.classList.toggle('on',c.dataset.th===th)});
  $('acs').innerHTML=AC.map(function(c){return'<div class="dot'+((cfg.accent||'#4cc2ff').toLowerCase()===c?' on':'')+'" data-c="'+c+'" style="background:'+c+'"></div>'}).join('');
- $('acc').value=/^#[0-9a-f]{6}$/i.test(cfg.accent||'')?cfg.accent:'#4cc2ff';$('cor').value=cfg.corners||'default';$('tr').checked=!cfg.noGlass;$('an').checked=!cfg.noAnim;$('cu').checked=!cfg.cursorOff}
+ $('acc').value=/^#[0-9a-f]{6}$/i.test(cfg.accent||'')?cfg.accent:'#4cc2ff';$('cor').value=cfg.corners||'default';$('tr').checked=!cfg.noGlass;$('cu').checked=!cfg.cursorOff}
 function setAcc(c){save('accent',c);try{P.applyAccent()}catch(e){}tone();drawLook()}
 document.querySelector('.tc').onclick=function(e){var c=e.target.closest('.tcard');if(!c)return;save('theme',c.dataset.th);try{P.applyTheme()}catch(x){}setTimeout(function(){theme();drawLook();drawWp()},60)};
 $('acs').onclick=function(e){var d=e.target.closest('.dot');if(d)setAcc(d.dataset.c)};$('acc').oninput=function(){setAcc(this.value)};
 $('cor').onchange=function(){save('corners',this.value);try{P.applyLook()}catch(e){}};
 $('cu').onchange=function(){save('cursorOff',!this.checked)};
 $('tr').onchange=function(){save('noGlass',!this.checked);try{P.applyLook()}catch(e){}};
-$('an').onchange=function(){save('noAnim',!this.checked);try{P.applyLook()}catch(e){}};
 drawLook();drawWp();fontsCss();
 if(P.customizeTab)show(P.customizeTab);
 </script></body></html>

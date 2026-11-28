@@ -102,11 +102,11 @@ function seed(){return D('',{
  'Desktop':D(),
  'Documents':D('',{'Welcome.txt':F('Welcome to MythOS File Explorer!\n\nCreate folders, edit text files, upload your own files and organise everything. It all saves automatically.')}),
  'Downloads':D(),
- 'Pictures':D('',{'Crown.png':M('image','Videos/Crown.png')}),
- 'Videos':D('',{'92Med.mp4':M('video','Videos/92Med.mp4'),'default.mp4':M('video','Videos/default.mp4'),'green.mp4':M('video','Videos/green.mp4')}),
+ 'Pictures':D('',{}),
+ 'Videos':D('',{}),
  'Music':D(),'Apps':D()})}
 var root;try{root=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!root||root.t!=='d')root=seed();
-(function(){var PIC=['Crown.png'],VID=['33A56.mp4','92Med.mp4','BlackHole.mp4','CozyFox.mp4','F-1.mp4','Gojo.mp4','Minecraft01.mp4','Minecraft03.mp4','RainyCity.mp4','Skello.MP4','default.mp4','green.mp4','sukuna-fire.mp4'];
+(function(){var PIC=[],VID=[];
  function dir(n){if(!root.c[n])root.c[n]=D();return root.c[n]}var P=dir('Pictures'),V=dir('Videos');dir('Music');dir('Apps');dir('Recycle Bin');
  var GONE=/^Videos\/(Boot\.mp4|QuickBoot\.mp4|Day-[A-Za-z]+\.png)$/;[P,V].forEach(function(d){Object.keys(d.c).forEach(function(k){var n=d.c[k];if(n&&n.src&&GONE.test(n.src))delete d.c[k]})});
  PIC.forEach(function(f){if(!P.c[f])P.c[f]=M('image','Videos/'+f)});['bloom-dark.jpg','bloom-light.jpg'].forEach(function(f){if(!P.c[f])P.c[f]=M('image','Wallpapers/'+f)});
@@ -134,8 +134,8 @@ function removeMount(k){var n=dev[k];delete dev[k];if(n&&n.mid){FS().del('mount_
 function walkHandle(h,pre,out){return(async function(){for await(var en of h.entries()){var nm=en[0],c=en[1];if(/^(node_modules|\.git)$/.test(nm))continue;if(c.kind==='directory')await walkHandle(c,pre+nm+'/',out);else out.push({path:pre+nm,get:function(c){return function(){return c.getFile()}}(c)})}return out})()}
 function gameKind(list){var htmls=list.filter(function(x){return/\.html?$/i.test(x.path)}).sort(function(a,b){var da=a.path.split('/').length,db=b.path.split('/').length;if(da!==db)return da-db;return(/(^|\/)index\.html?$/i.test(a.path)?0:1)-(/(^|\/)index\.html?$/i.test(b.path)?0:1)});
  if(!htmls.length||list.length<3)return null;var all=list.map(function(x){return x.path.toLowerCase()}).join('\n');
- var fnf=/funkin|psych|kade ?engine|\/songs\/|\/weeks?\/|week1|bopeebo|dadbattle|chart\.json|\.fnfc|stepmania|freeplay/.test(all);
- var eng=/psych/.test(all)?'Psych Engine':/kade/.test(all)?'Kade Engine':'';
+ var H0=window.parent.AppHost,fi=H0&&H0.fnfInfo?H0.fnfInfo(list.map(function(x){return x.path})):null;var fnf=fi?fi.fnf:/funkin|psych|kade ?engine|\/songs\/|\/weeks?\/|week1|bopeebo|dadbattle|chart\.json|\.fnfc|stepmania|freeplay/.test(all);
+ var eng=fi?fi.engine:(/psych/.test(all)?'Psych Engine':/kade/.test(all)?'Kade Engine':'');
  var web=list.some(function(x){return/\.(js|wasm|swf|unity3d|data)$/i.test(x.path)})||list.length>=6;
  return(fnf||web)?{entry:htmls[0].path,fnf:fnf,engine:eng}:null}
 function gameCheck(name,list){var H=window.parent.AppHost,g=gameKind(list);if(!g||!H||!H.installFolder)return Promise.resolve(false);

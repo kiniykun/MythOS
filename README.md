@@ -13,6 +13,10 @@ A full desktop experience that lives in your browser. Grand Opening edition.
 - Live wallpapers, including the Bloom collection, and your own uploads
 - Personalization: themes, accent colours, fonts, rounded corners and glass effects
 - Built-in apps for everyday use, including messages to chat with friends
+- MythOS Store for apps and games
+- An Xbox app with its own MythOS Store page, My games, controller support, and X-button support on PlayStation controllers
+- Right-click the taskbar to turn on Auto-hide taskbar: it slides down and comes back when you touch the bottom of the screen
+- Microsoft accounts use their own Xbox gamertag, picture and gamerscore in the Xbox app
 - Right-click menus everywhere, and your settings are saved for next time
 
 More coming soon.

@@ -20,7 +20,7 @@ function safeLookup(host, opts, cb) {
   dns.lookup(host, opts, (err, addr, fam) => {
     if (err) return cb(err);
     const list = Array.isArray(addr) ? addr : [{ address: addr, family: fam }];
-    if (list.some(x => isPrivate(x.address))) return cb(new Error('blocked address'));
+    if (!process.env.PX_ALLOW_PRIVATE && list.some(x => isPrivate(x.address))) return cb(new Error('blocked address'));
     cb(null, addr, fam);
   });
 }
@@ -145,4 +145,213 @@ function handle(req, res) {
   }
 }
 
-module.exports = { handle };
+
+/* ---- Scramjet transport relay (/sjt) ----
+   Scramjet runs in the browser and rewrites pages there; it only needs something to make the real network requests.
+   The browser POSTs  [4-byte length][JSON {u,m,h:[[name,value]]}][request body]  and gets back
+   [4-byte length][JSON {s,t,h:[[name,value]]}][response body, already decompressed]. Redirects are NOT followed here (Scramjet does that). */
+const SJ_DROP = new Set(['host', 'connection', 'content-length', 'accept-encoding', 'transfer-encoding', 'keep-alive', 'upgrade', 'te', 'proxy-connection']);
+function sjt(req, res) {
+  const fail = (c, m) => { if (res.headersSent) return res.end(); res.writeHead(c, { 'Content-Type': 'text/plain' }); res.end(m); };
+  if (req.method !== 'POST') return fail(405, 'POST only');
+  let okRef = false;
+  try { const o = req.headers.origin || req.headers.referer || ''; okRef = new URL(o).host === req.headers.host; } catch (e) {}
+  if (!okRef) return fail(403, 'Open this through the Drift browser.');
+  const chunks = []; let size = 0, dead = false;
+  req.on('data', c => { size += c.length; if (size > MAX_REQ) { dead = true; req.destroy(); } else chunks.push(c); });
+  req.on('end', () => {
+    if (dead) return;
+    let meta, body;
+    try {
+      const all = Buffer.concat(chunks), n = all.readUInt32BE(0);
+      meta = JSON.parse(all.subarray(4, 4 + n).toString('utf8')); body = all.subarray(4 + n);
+      var target = new URL(meta.u); if (!/^https?:$/.test(target.protocol)) throw 0;
+    } catch (e) { return fail(400, 'Bad request'); }
+    const method = String(meta.m || 'GET').toUpperCase();
+    const h = { 'accept-encoding': 'gzip, deflate, br' };
+    for (const [k, v] of (meta.h || [])) { const l = String(k).toLowerCase(); if (!SJ_DROP.has(l)) h[l] = h[l] ? h[l] + ', ' + v : String(v); }
+    if (!h['user-agent']) h['user-agent'] = UA;
+    delete h['sec-fetch-site']; delete h['sec-fetch-mode']; delete h['sec-fetch-dest'];
+    if (body.length) h['content-length'] = body.length;
+    const lib = target.protocol === 'https:' ? https : http;
+    const up = lib.request(target, { method, headers: h, lookup: safeLookup, timeout: 25000 }, r => {
+      const pairs = [], enc = String(r.headers['content-encoding'] || '').toLowerCase();
+      for (let i = 0; i < r.rawHeaders.length; i += 2) {
+        const l = r.rawHeaders[i].toLowerCase();
+        if (l === 'content-encoding' || l === 'content-length' || l === 'transfer-encoding' || l === 'connection' || l === 'keep-alive') continue;
+        pairs.push([r.rawHeaders[i], r.rawHeaders[i + 1]]);
+      }
+      const head = Buffer.from(JSON.stringify({ s: r.statusCode, t: r.statusMessage || '', h: pairs })), len = Buffer.alloc(4); len.writeUInt32BE(head.length);
+      res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+      res.write(Buffer.concat([len, head]));
+      let out = r;
+      try {
+        if (enc === 'gzip' || enc === 'x-gzip') out = r.pipe(zlib.createGunzip());
+        else if (enc === 'br') out = r.pipe(zlib.createBrotliDecompress());
+        else if (enc === 'deflate') out = r.pipe(zlib.createInflate());
+      } catch (e) {}
+      out.on('error', () => res.end());
+      out.pipe(res);
+    });
+    up.on('timeout', () => up.destroy(new Error('The site took too long to answer.')));
+    up.on('error', e => fail(502, e.message === 'blocked address' ? 'That address isn’t allowed.' : 'Couldn’t reach ' + target.host + '. ' + (e.message || '')));
+    res.on('close', () => up.destroy());
+    if (body.length) up.write(body);
+    up.end();
+  });
+}
+
+// /fc?u=<url>  tells the Xbox app whether a game's page may be shown inside another page.
+function frameCheck(req, res) {
+  let u; try { u = new URL(new URL(req.url, 'http://x').searchParams.get('u')); if (!/^https?:$/.test(u.protocol)) throw 0; } catch (e) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end('{"embed":true}'); }
+  let left = 4, done = false;
+  const out = o => { if (done) return; done = true; res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); };
+  const hop = target => {
+    const lib = target.protocol === 'https:' ? https : http;
+    const r = lib.request(target, { method: 'GET', lookup: safeLookup, timeout: 5000, headers: { 'User-Agent': UA, Accept: 'text/html,*/*' } }, resp => {
+      const h = resp.headers; resp.destroy();
+      if (h.location && resp.statusCode >= 300 && resp.statusCode < 400 && left-- > 0) { try { return hop(new URL(h.location, target)); } catch (e) {} }
+      const xfo = String(h['x-frame-options'] || '').toLowerCase(), csp = String(h['content-security-policy'] || '').toLowerCase();
+      const m = /frame-ancestors([^;]*)/.exec(csp);
+      let blocked = /deny|sameorigin/.test(xfo);
+      if (m && !/\*/.test(m[1]) ) blocked = true;
+      out({ embed: !blocked });
+    });
+    r.on('timeout', () => r.destroy()); r.on('error', () => out({ embed: true }));
+    r.end();
+  };
+  hop(u);
+}
+
+/* Jamendo lookups for the Music app, in case the browser can't reach api.jamendo.com directly */
+function jamendo(req, res) {
+  let u; try { u = new URL(new URL(req.url, 'http://x').searchParams.get('u')); } catch (e) { res.writeHead(400); return res.end('{}'); }
+  if (u.protocol !== 'https:' || u.hostname !== 'api.jamendo.com' || !u.pathname.startsWith('/v3.0/')) { res.writeHead(400); return res.end('{}'); }
+  https.get(u, { headers: { 'User-Agent': 'MythOS' }, timeout: 9000 }, r => {
+    res.writeHead(r.statusCode || 502, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); r.pipe(res);
+  }).on('error', () => { res.writeHead(502); res.end('{}'); }).on('timeout', function () { this.destroy(); });
+}
+
+/* Assistant relay: the AI key lives only in the server's environment (AI_KEY, AI_BASE, AI_MODEL) and is never sent to the browser */
+const _aiHits = new Map();
+function ai(req, res) {
+  /* only MythOS itself (this server's own address, plus anything listed in AI_ORIGINS) may use the Assistant from a browser */
+  const origin = req.headers.origin || '', host = req.headers.host || '';
+  const okOrigins = String(process.env.AI_ORIGINS || '').split(',').map(x => x.trim().replace(/\/+$/, '')).filter(Boolean);
+  const sameHost = origin.replace(/^https?:\/\//, '') === host;
+  const allowed = !origin || sameHost || okOrigins.indexOf(origin) > -1;
+  const cors = allowed && origin ? { 'Access-Control-Allow-Origin': origin, 'Vary': 'Origin', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'POST,OPTIONS' } : { 'Vary': 'Origin' };
+  const fail = (c, m) => { res.writeHead(c, Object.assign({ 'Content-Type': 'application/json' }, cors)); res.end(JSON.stringify({ error: { message: m } })); };
+  if (!allowed) return fail(403, 'This site is not allowed to use the Assistant.');
+  if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
+  if (req.method !== 'POST') return fail(405, 'Use POST.');
+  const orKey = process.env.OPENROUTER_API_KEY, key = process.env.AI_KEY || orKey, base = (process.env.AI_BASE || (orKey && !process.env.AI_KEY ? 'https://openrouter.ai/api/v1' : 'https://api.openai.com/v1')).replace(/\/+$/, '');
+  if (!key) return fail(503, 'The Assistant is not switched on for this server yet.');
+  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim(), now = Date.now();
+  const hits = (_aiHits.get(ip) || []).filter(t => now - t < 60000); hits.push(now); _aiHits.set(ip, hits);
+  if (hits.length > (+process.env.AI_RPM || 20)) return fail(429, 'Slow down a little, then try again.');
+  let body = '', big = false;
+  req.on('data', c => { body += c; if (body.length > 300000) { big = true; req.destroy(); } });
+  req.on('end', () => {
+    if (big) return;
+    let j; try { j = JSON.parse(body); } catch (e) { return fail(400, 'Bad request.'); }
+    const msgs = (Array.isArray(j.messages) ? j.messages : []).slice(-40).map(m => ({ role: m.role === 'assistant' ? 'assistant' : m.role === 'system' ? 'system' : 'user', content: String(m.content || '').slice(0, 20000) }));
+    const out = JSON.stringify({ model: process.env.AI_MODEL || (orKey && !process.env.AI_KEY ? 'anthropic/claude-sonnet-4.6' : 'gpt-4o-mini'), max_tokens: 4096, stream: true, messages: msgs });
+    const u = new URL(base + '/chat/completions'), lib = u.protocol === 'http:' ? require('http') : require('https');
+    const up = lib.request(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key, 'Content-Length': Buffer.byteLength(out) } }, r => {
+      res.writeHead(r.statusCode, Object.assign({ 'Content-Type': r.headers['content-type'] || 'text/event-stream', 'Cache-Control': 'no-cache' }, cors)); r.pipe(res);
+    });
+    up.on('error', () => fail(502, 'Could not reach the AI service.'));
+    res.on('close', () => up.destroy());
+    up.end(out);
+  });
+}
+
+
+/* Extra lyrics sources for Music (NetEase and QQ Music). Browsers can't call these directly, so the server does it.
+   Returns candidate songs with their lyrics; the Music app checks title, artist and length before using one. */
+const _lyC = new Map();
+async function lget(url, headers) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 7000);
+  try { const r = await fetch(url, { headers: Object.assign({ 'User-Agent': 'Mozilla/5.0 (MythOS)' }, headers || {}), signal: c.signal }); return await r.text(); }
+  finally { clearTimeout(t); }
+}
+const jp = t => { try { return JSON.parse(t); } catch (e) { return null; } };
+async function lyNetease(q) {
+  const H = { Referer: 'https://music.163.com/' };
+  const s = jp(await lget('https://music.163.com/api/search/get/web?csrf_token=&hlpretag=&hlposttag=&type=1&offset=0&total=true&limit=5&s=' + encodeURIComponent(q), H));
+  const songs = (s && s.result && s.result.songs || []).slice(0, 4);
+  const out = await Promise.all(songs.map(async x => {
+    const l = jp(await lget('https://music.163.com/api/song/lyric?lv=1&kv=1&tv=-1&id=' + x.id, H));
+    const lrc = l && l.lrc && l.lrc.lyric || ''; if (!lrc || lrc.length < 30) return null;
+    const ar = (x.artists || x.ar || []).map(a => a.name).join(', ');
+    return { trackName: x.name, artistName: ar, duration: Math.round((x.duration || x.dt || 0) / 1000) || 0, syncedLyrics: /\[\d+:\d+/.test(lrc) ? lrc : '', plainLyrics: /\[\d+:\d+/.test(lrc) ? '' : lrc, srcName: 'NetEase Cloud Music' };
+  }));
+  return out.filter(Boolean);
+}
+async function lyQQ(q) {
+  const H = { Referer: 'https://y.qq.com/' };
+  const s = jp(await lget('https://c.y.qq.com/soso/fcgi-bin/client_search_cp?format=json&n=5&p=1&cr=1&new_json=1&w=' + encodeURIComponent(q), H));
+  const songs = (s && s.data && s.data.song && s.data.song.list || []).slice(0, 4);
+  const out = await Promise.all(songs.map(async x => {
+    const mid = x.songmid || x.mid; if (!mid) return null;
+    const l = jp(await lget('https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg?g_tk=5381&format=json&nobase64=1&songmid=' + mid, H));
+    let lrc = l && l.lyric || ''; lrc = lrc.replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n)).replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+    if (!lrc || lrc.length < 30) return null;
+    const ar = (x.singer || []).map(a => a.name).join(', ');
+    return { trackName: x.songname || x.name || x.title, artistName: ar, duration: x.interval || 0, syncedLyrics: /\[\d+:\d+/.test(lrc) ? lrc : '', plainLyrics: /\[\d+:\d+/.test(lrc) ? '' : lrc, srcName: 'QQ Music' };
+  }));
+  return out.filter(Boolean);
+}
+async function lyrics(req, res) {
+  const origin = req.headers.origin || '', host = req.headers.host || '';
+  const okO = String(process.env.AI_ORIGINS || '').split(',').map(x => x.trim()).filter(Boolean);
+  const allowed = !origin || origin.replace(/^https?:\/\//, '') === host || okO.indexOf(origin) > -1;
+  const H = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
+  if (allowed && origin) { H['Access-Control-Allow-Origin'] = origin; H['Vary'] = 'Origin'; }
+  const done = (c, o) => { res.writeHead(c, H); res.end(JSON.stringify(o)); };
+  if (!allowed) return done(403, { error: 'Not allowed.' });
+  const sp = new URL(req.url, 'http://x').searchParams, title = (sp.get('title') || '').slice(0, 120), artist = (sp.get('artist') || '').slice(0, 120);
+  if (!title) return done(400, { results: [] });
+  const q = (artist + ' ' + title).trim(), ck = q.toLowerCase(), hit = _lyC.get(ck);
+  if (hit && Date.now() - hit.t < 36e5) return done(200, { results: hit.r });
+  const got = await Promise.all([lyNetease(q).catch(() => []), lyQQ(q).catch(() => [])]);
+  const results = [].concat(got[0], got[1]);
+  if (_lyC.size > 500) _lyC.clear(); _lyC.set(ck, { t: Date.now(), r: results });
+  done(200, { results });
+}
+
+
+// /fav?h=<hostname>  returns the site's real icon (fetched here, so it works even where the visitor's network blocks icon services)
+const FAVMEM = new Map();
+function getImg(u, hop, cb) {
+  let target; try { target = new URL(u); } catch (e) { return cb(null); }
+  if (!/^https?:$/.test(target.protocol)) return cb(null);
+  const lib = target.protocol === 'https:' ? https : http;
+  const req = lib.get(target, { lookup: safeLookup, timeout: 6000, headers: { 'User-Agent': 'Mozilla/5.0 (compatible; DriftIcons/1.0)', Accept: 'image/avif,image/webp,image/png,image/svg+xml,image/*,*/*;q=0.8' } }, r => {
+    if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location && hop < 3) { r.resume(); return getImg(new URL(r.headers.location, target).href, hop + 1, cb); }
+    const ct = String(r.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+    if (r.statusCode !== 200 || !(/^image\//.test(ct) || ct === 'application/octet-stream')) { r.resume(); return cb(null); }
+    const parts = []; let n = 0;
+    r.on('data', d => { n += d.length; if (n > 200000) { req.destroy(); return cb(null, 'big'); } parts.push(d); });
+    r.on('end', () => { const b = Buffer.concat(parts); cb(b.length > 60 ? { type: ct === 'application/octet-stream' ? 'image/x-icon' : ct, body: b } : null); });
+    r.on('error', () => cb(null));
+  });
+  req.on('error', () => cb(null)); req.on('timeout', () => req.destroy());
+}
+function favicon(req, res) {
+  let h = ''; try { h = (new URL(req.url, 'http://x').searchParams.get('h') || '').toLowerCase().replace(/^www\./, ''); } catch (e) {}
+  if (!/^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$/.test(h) || h.indexOf('.') < 0 || net.isIP(h)) { res.writeHead(400); return res.end(); }
+  const send = o => {
+    if (!o) { res.writeHead(404, { 'Cache-Control': 'public, max-age=600' }); return res.end(); }
+    res.writeHead(200, { 'Content-Type': o.type, 'Content-Length': o.body.length, 'Cache-Control': 'public, max-age=604800', 'X-Content-Type-Options': 'nosniff' }); res.end(o.body);
+  };
+  const hit = FAVMEM.get(h); if (hit && hit.t > Date.now()) return send(hit.o);
+  const c = ['https://' + h + '/favicon.ico', 'https://icons.duckduckgo.com/ip3/' + h + '.ico', 'https://www.google.com/s2/favicons?sz=128&domain=' + encodeURIComponent(h)];
+  (function next(i) {
+    if (i >= c.length) { FAVMEM.set(h, { t: Date.now() + 600000, o: null }); return send(null); }
+    getImg(c[i], 0, o => { if (o && o !== 'big') { if (FAVMEM.size > 500) FAVMEM.clear(); FAVMEM.set(h, { t: Date.now() + 86400000, o }); return send(o); } next(i + 1); });
+  })(0);
+}
+
+module.exports = { sjt, handle, frameCheck, jamendo, ai, lyrics, favicon };

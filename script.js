@@ -4,15 +4,75 @@ var _devBuildVer = "3.0.1";
 
 var APPS = {
     'explorer': {title: 'Files', path: 'script/Apps/Explorer/index.html', icon: 'Icons/explorer.svg', pinned: true},
-    'settings': {title: 'Settings', path: 'script/Apps/Settings/index.html', icon: 'Icons/settings.svg', pinned: true},
-    'music': {title: 'Music', path: 'script/Apps/Music/index.html', icon: 'Icons/music.svg', pinned: true},
-    'browser': {title: 'Drift', path: 'script/Apps/Browser/index.html', icon: 'Icons/chrome.png', pinned: true},
-    'xbox': {title: 'Xbox', path: 'script/Apps/Xbox/index.html', icon: 'Icons/xbox.png', pinned: true},
-    'store': {title: 'Store', path: 'script/Apps/Store/index.html', icon: 'Icons/store.svg', pinned: true},
-    'messages': {title: 'Messages', path: 'script/Apps/Messages/index.html', icon: 'Icons/messages.svg', pinned: true},
+    'settings': {title: 'Settings', path: 'script/Apps/Settings/index.html', icon: 'Icons/settings.png', pinned: true},
+    'music': {title: 'Myth Music', path: 'script/Apps/Music/index.html', icon: 'Icons/music.svg', pinned: true},
+    'browser': {title: 'Drift', path: 'script/Apps/Browser/index.html', icon: 'Icons/drift.png', pinned: true},
+    'xbox': {title: 'Xyth', path: 'pkg:xbox', pkg: 'xbox', icon: 'Icons/xbox.png', pinned: true},
+    'ai': {title: 'MythGPT', path: 'pkg:ai', pkg: 'ai', icon: 'Icons/ai.png', pinned: true},
+    'mythtv': {title: 'MythTV', path: 'pkg:mythtv', pkg: 'mythtv', icon: 'Icons/mythtv.png', pinned: true},
+    'store': {title: 'MythOS Store', path: 'script/Apps/Store/index.html', icon: 'Icons/store.svg', pinned: true},
+    'messages': {title: 'Messages', path: 'script/Apps/Messages/index.html', icon: 'Icons/messages.png', pinned: true},
     'youtube': {title: 'YouTube', path: 'script/Apps/YouTube/index.html', icon: 'Icons/youtube.svg', pinned: true},
     'customize': {title: 'Customize', path: 'script/Apps/Customize/index.html', icon: 'Icons/customize.svg', pinned: false, hidden: true}
 };
+
+/* ---- Only Files, Settings, Drift and the MythOS Store come with MythOS. Every other app has to be downloaded from the Store first. ---- */
+var CORE_APPS=['explorer','settings','store','customize','browser'];
+var BUILTIN_APPS={};
+window.MythosApps=(function(){
+ var KEY='mythos_apps',list=null,removed=[];
+ try{removed=JSON.parse(localStorage.getItem('win_removed_apps')||'[]')}catch(e){}
+ Object.keys(APPS).forEach(function(k){if(CORE_APPS.indexOf(k)<0)BUILTIN_APPS[k]=APPS[k]});
+ try{list=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+ if(!Array.isArray(list)){
+  /* every PC starts with only Store, Files, Settings and Drift; everything else is installed from the Store */
+  var old=false;try{old=!!localStorage.getItem('win_oobe')}catch(e){}
+  list=[];save()}
+ function save(){try{localStorage.setItem(KEY,JSON.stringify(list))}catch(e){}}
+ Object.keys(BUILTIN_APPS).forEach(function(k){if(list.indexOf(k)<0)delete APPS[k]});
+
+ function fsApp(id,add){try{var K='win_fs_v1',r=JSON.parse(localStorage.getItem(K));if(!r||r.t!=='d'||!r.c||!r.c.Apps)return;var d=r.c.Apps;
+  Object.keys(d.c).forEach(function(n){if(d.c[n]&&d.c[n].k==='app'&&d.c[n].app===id)delete d.c[n]});
+  if(add){var a=BUILTIN_APPS[id];d.c[a.title||id]={t:'f',k:'app',app:id,size:2097152,m:Date.now()}}localStorage.setItem(K,JSON.stringify(r))}catch(e){}}
+ function slot(){for(var n=0;n<200;n++){var x=24+(n%6)*100,y=24+(Math.floor(n/6)+2)*110;if(!desktopLayout.some(function(i){return Math.abs((i.x||0)-x)<60&&Math.abs((i.y||0)-y)<60}))return{x:x,y:y}}return{x:24,y:24}}
+ return{
+  known:function(id){return !!BUILTIN_APPS[id]},
+  has:function(id){return !!APPS[id]},
+  list:function(){return list.slice()},
+  install:function(id){var a=BUILTIN_APPS[id];if(!a)return false;if(APPS[id])return true;a.pinned=true;APPS[id]=a;if(list.indexOf(id)<0)list.push(id);save();fsApp(id,true);
+   try{var s=slot();desktopLayout.push({type:'app',id:id,x:s.x,y:s.y});localStorage.setItem('cine_desktop_v2',JSON.stringify(desktopLayout))}catch(e){}
+   try{syncPins();renderUI();loadDesktop()}catch(e){}return true},
+  uninstall:function(id){if(!BUILTIN_APPS[id]||!APPS[id])return false;try{closeWindow(id)}catch(e){}delete APPS[id];list=list.filter(function(k){return k!==id});save();try{if(BUILTIN_APPS[id].pkg)MythosPkg.remove(id)}catch(e){}fsApp(id,false);
+   try{desktopLayout=desktopLayout.filter(function(i){return !(i.type==='app'&&i.id===id)});desktopLayout.forEach(function(i){if(i.type==='folder'&&i.apps)i.apps=i.apps.filter(function(x){return x!==id})});localStorage.setItem('cine_desktop_v2',JSON.stringify(desktopLayout))}catch(e){}
+   try{syncPins();renderUI();loadDesktop()}catch(e){}return true}}
+})();
+/* Store packages: an app's files are downloaded from the Store, kept in IndexedDB and run from there once installed */
+window.MythosPkg=(function(){
+ var ready={};
+ function idb(){return new Promise(function(ok,no){var r=indexedDB.open('mythos_pkgs',1);r.onupgradeneeded=function(){r.result.createObjectStore('p')};r.onsuccess=function(){ok(r.result)};r.onerror=function(){no(r.error)}})}
+ function tx(mode,fn){return idb().then(function(d){return new Promise(function(ok,no){var t=d.transaction('p',mode),q=fn(t.objectStore('p'));t.oncomplete=function(){ok(q&&q.result)};t.onerror=function(){no(t.error)}})})}
+ function apply(id,pk){window._PKG=window._PKG||{};_PKG[id]=pk.files;window._INLINE_APPS=window._INLINE_APPS||{};var a=APPS[id]||BUILTIN_APPS[id];_INLINE_APPS[a.path]=pk.html}
+ var P={
+  download:function(id){return new Promise(function(ok,no){var s=document.createElement('script');s.src='script/Apps/Store/pkg/'+id+'.js';s.onload=function(){var pk=window._PKGS&&_PKGS[id];if(pk)ok(pk);else no(new Error('empty package'))};s.onerror=function(){no(new Error('could not download '+id))};document.head.appendChild(s)})},
+  save:function(id,pk){return tx('readwrite',function(o){return o.put(pk,id)}).then(function(){apply(id,pk)})},
+  load:function(id){return ready[id]||(ready[id]=tx('readonly',function(o){return o.get(id)}).then(function(pk){if(pk)apply(id,pk);return pk}))},
+  remove:function(id){ready[id]=null;try{var a=BUILTIN_APPS[id];if(a)delete _INLINE_APPS[a.path];if(window._PKG)delete _PKG[id];if(window._PKGS)delete _PKGS[id]}catch(e){}return tx('readwrite',function(o){return o.delete(id)}).catch(function(){})}
+ };return P})();
+/* Store app versions: bump an app's number here when its files change. Installed copies below that number show "Update" in the Store. */
+var APP_VER={ai:'1.1.0',xbox:'1.4.2',mythtv:'1.0.0'};
+function _vc(a,b){a=String(a).split('.');b=String(b).split('.');for(var i=0;i<3;i++){var x=+a[i]||0,y=+b[i]||0;if(x!==y)return x<y?-1:1}return 0}
+function _vget(){try{return JSON.parse(localStorage.getItem('app_ver_v1')||'{}')}catch(e){return{}}}
+function _vset(id,v){try{var m=_vget();m[id]=v;localStorage.setItem('app_ver_v1',JSON.stringify(m))}catch(e){}}
+MythosApps.latest=function(id){return APP_VER[id]||null};
+MythosApps.installedVer=function(id){return _vget()[id]||'1.0.0'};
+MythosApps.outdated=function(id){var a=BUILTIN_APPS[id];return !!(a&&a.pkg&&APP_VER[id]&&MythosApps.has(id)&&_vc(MythosApps.installedVer(id),APP_VER[id])<0)};
+MythosApps.updatable=function(){return MythosApps.list().filter(MythosApps.outdated)};
+MythosApps.installPkg=function(id){var a=BUILTIN_APPS[id];if(!a||!a.pkg)return Promise.resolve(MythosApps.install(id));return MythosPkg.download(a.pkg).then(function(pk){return MythosPkg.save(id,pk)}).then(function(){if(APP_VER[id])_vset(id,APP_VER[id]);return MythosApps.install(id)})};
+/* update in place: new files are downloaded over the old ones. Your data (games, chats, settings) stays. */
+MythosApps.update=function(id){var a=BUILTIN_APPS[id];if(!a||!a.pkg||!MythosApps.has(id))return Promise.reject(new Error('not installed'));
+ var was=null;try{was=get(id)}catch(e){}
+ return MythosPkg.download(a.pkg).then(function(pk){return MythosPkg.save(id,pk)}).then(function(){_vset(id,APP_VER[id]||'1.0.0');return{running:!!was}})};
+MythosApps.list().forEach(function(id){var a=BUILTIN_APPS[id];if(a&&a.pkg)MythosPkg.load(id)});
 
 var savedPins = localStorage.getItem('c_pins_v2');
 if(savedPins) {
@@ -30,19 +90,6 @@ function syncPins() {
 
 var wallpaperRegistry = {
     "Bloom": {id: "Bloom", name: "Bloom", url: "bloom", locked: false, cat: "Nature"},
-    "Default": {id: "Default", name: "Snake Skeleton", url: "Videos/default.mp4", locked: false, cat: "Dark"},
-    "green": {id: "green", name: "Green Anime", url: "Videos/green.mp4", locked: false, cat: "Anime"},
-    "33A56": {id: "hunt_trait", name: "Hunt Showdown", url: "Videos/33A56.mp4", locked: false, cat: "Games"},
-    "99Med": {id: "99Med", name: "92 Med", url: "Videos/92Med.mp4", locked: false, cat: "Dark"},
-    "Crown": {id: "Crown", name: "Crowned", url: "Videos/Crown.png", locked: false, cat: "Dark"},
-    "F-1": {id: "F-1", name: "F-1 Formula", url: "Videos/F-1.mp4", locked: false, cat: "Games"},
-    "Minecraft01": {id: "Minecraft01", name: "Minecraft 01", url: "Videos/Minecraft01.mp4", locked: false, cat: "Minecraft"},
-    "Minecraft03": {id: "Minecraft03", name: "Minecraft 03", url: "Videos/Minecraft03.mp4", locked: false, cat: "Minecraft"},
-    "Skello": {id: "Skello", name: "Skello", url: "Videos/Skello.MP4", locked: false, cat: "Dark"},
-    "sukuna-fire": {id: "sukuna-fire", name: "Sukuna Fire", url: "Videos/sukuna-fire.mp4", locked: false, cat: "Anime"},
-    "CozyFox": {id: "CozyFox", name: "Cozy Fox", url: "Videos/CozyFox.mp4", locked: false, cat: "Nature"},
-    "RainyCity": {id: "RainyCity", name: "Rainy City", url: "Videos/RainyCity.mp4", locked: false, cat: "Nature"},
-    "Gojo": {id: "Gojo", name: "Gojo", url: "Videos/Gojo.mp4", locked: false, cat: "Anime"},
     "SunbeamGrove": {id: "SunbeamGrove", name: "Sunbeam Grove", url: "Videos/SunbeamGrove.mp4", locked: false, cat: "Minecraft", loop: true},
     "RainyMushrooms": {id: "RainyMushrooms", name: "Rainy Mushrooms", url: "Videos/RainyMushrooms.mp4", locked: false, cat: "Minecraft", loop: true},
     "GoldenFields": {id: "GoldenFields", name: "Golden Fields", url: "Videos/GoldenFields.mp4", locked: false, cat: "Minecraft", loop: true},
@@ -52,27 +99,17 @@ var wallpaperRegistry = {
     "NeonCollage": {id: "NeonCollage", name: "Neon Collage", url: "Videos/NeonCollage.mp4", locked: false, cat: "Anime", loop: true},
     "BreadRun": {id: "BreadRun", name: "Bread Run", url: "Videos/BreadRun.mp4", locked: false, cat: "Anime", loop: true},
     "BlushingPink": {id: "BlushingPink", name: "Blushing Pink", url: "Videos/BlushingPink.mp4", locked: false, cat: "Anime", loop: true},
-    "WonderlandCards": {id: "WonderlandCards", name: "Wonderland Cards", url: "Videos/WonderlandCards.mp4", locked: false, cat: "Dark", loop: true},
     "PetalLake": {id: "PetalLake", name: "Petal Lake", url: "Videos/PetalLake.mp4", locked: false, cat: "Nature", loop: true},
     "SakuraSky": {id: "SakuraSky", name: "Sakura Sky", url: "Videos/SakuraSky.mp4", locked: false, cat: "Nature", loop: true},
-    "CrimsonStare": {id: "CrimsonStare", name: "Crimson Stare", url: "Videos/CrimsonStare.jpg", locked: false, cat: "Anime", loop: false},
-    "MirrorEyes": {id: "MirrorEyes", name: "Mirror Eyes", url: "Videos/MirrorEyes.mp4", locked: false, cat: "Anime", loop: true},
     "CyanPlaylist": {id: "CyanPlaylist", name: "Cyan Playlist", url: "Videos/CyanPlaylist.mp4", locked: false, cat: "Anime", loop: true},
-    "PaleSketch": {id: "PaleSketch", name: "Pale Sketch", url: "Videos/PaleSketch.mp4", locked: false, cat: "Anime", loop: true},
+    "CrimsonStare": {id: "CrimsonStare", name: "Crimson Stare", url: "Videos/CrimsonStare.jpg", locked: false, cat: "Anime", loop: false},
     "MonoLotus": {id: "MonoLotus", name: "Monochrome Lotus", url: "Videos/MonoLotus.mp4", locked: false, cat: "Nature", loop: true},
     "SeasideGaze": {id: "SeasideGaze", name: "Seaside Gaze", url: "Videos/SeasideGaze.mp4", locked: false, cat: "Anime", loop: true},
     "RiversideDusk": {id: "RiversideDusk", name: "Riverside Dusk", url: "Videos/RiversideDusk.mp4", locked: false, cat: "Anime", loop: true},
-    "ShadowTree": {id: "ShadowTree", name: "Shadow Tree", url: "Videos/ShadowTree.mp4", locked: false, cat: "Dark", loop: true},
     "JuiceSketch": {id: "JuiceSketch", name: "Juice Sketch", url: "Videos/JuiceSketch.mp4", locked: false, cat: "Dark", loop: true},
-    "BlueHollow": {id: "BlueHollow", name: "Blue Hollow", url: "Videos/BlueHollow.mp4", locked: false, cat: "Dark", loop: true},
-    "UpsideDown": {id: "UpsideDown", name: "Upside Down", url: "Videos/UpsideDown.mp4", locked: false, cat: "Dark", loop: true},
-    "InkNoise": {id: "InkNoise", name: "Ink Noise", url: "Videos/InkNoise.mp4", locked: false, cat: "Dark", loop: true},
-    "DarkDuel": {id: "DarkDuel", name: "Dark Duel", url: "Videos/DarkDuel.mp4", locked: false, cat: "Games", loop: true},
-    "MoonlitRoses": {id: "MoonlitRoses", name: "Moonlit Roses", url: "Videos/MoonlitRoses.mp4", locked: false, cat: "Nature", loop: true},
     "SnowyStreetlamp": {id: "SnowyStreetlamp", name: "Snowy Streetlamp", url: "Videos/SnowyStreetlamp.mp4", locked: false, cat: "Nature", loop: true},
     "MonoSakura": {id: "MonoSakura", name: "Monochrome Sakura", url: "Videos/MonoSakura.mp4", locked: false, cat: "Nature", loop: true},
     "NightMetro": {id: "NightMetro", name: "Night Metro", url: "Videos/NightMetro.mp4", locked: false, cat: "Dark", loop: true},
-    "BlackHole": {id: "BlackHole", name: "Black Hole", url: "Videos/BlackHole.mp4", locked: false, cat: "Dark"},
 };
 
 var sysConfig = JSON.parse(localStorage.getItem('cine_sys_config')) || {};
@@ -84,6 +121,21 @@ if(sysConfig.redirectConfirm === undefined) sysConfig.redirectConfirm = false;
 if(!sysConfig.panicKey) sysConfig.panicKey = '`';
 if(!sysConfig.homeWallpaper) sysConfig.homeWallpaper = 'Bloom';
 if(!sysConfig.lockWallpaper) sysConfig.lockWallpaper = 'Bloom';
+window.BOOT_ICONS=[
+    {id:'gem',name:'Gem',src:'Icons/boot-anim.gif'},
+    {id:'spider',name:'Spider',src:'Icons/boot/spider.gif'},
+    {id:'globe',name:'Earth',src:'Icons/boot/globe.gif'},
+    {id:'duck',name:'Duck',src:'Icons/boot/duck.gif'},
+    {id:'ring',name:'Gold ring',src:'Icons/boot/ring.gif'},
+    {id:'star',name:'Chrome star',src:'Icons/boot/star.gif'},
+    {id:'knuckles',name:'Red runner',src:'Icons/boot/knuckles.gif'}
+];
+window.applyBootIcon = function(){
+    var id = sysConfig.bootIcon || 'gem', d = window.BOOT_ICONS.filter(function(b){return b.id === id})[0] || window.BOOT_ICONS[0];
+    var im = document.querySelector('#win-boot .win-logo');
+    if(im && im.getAttribute('src') !== d.src) im.setAttribute('src', d.src);
+};
+try{ applyBootIcon(); }catch(e){}
 if(!sysConfig.cloak) sysConfig.cloak = 'none';
 if(sysConfig.showFps === undefined) sysConfig.showFps = false;
 if(!sysConfig.theme) sysConfig.theme = 'dark';
@@ -96,11 +148,13 @@ window.updateSysSetting = function(key, value) {
     localStorage.setItem('cine_sys_config', JSON.stringify(sysConfig));
     if(key === 'optBg') applySystemSettings();
     if(key === 'wpLoop') updateWallpaperLoop();
+    if(key === 'bootIcon') applyBootIcon();
     if(key === 'showFps') applyFps();
     if(key === 'accent') applyAccent();
     if(key === 'clock24') updateClock();
     if(key === 'theme' || key === 'wpAdapt' || key === 'wpNoAdapt') { if(window.applyTheme) applyTheme(); }
     if(key === 'userName' && window.applyUser) applyUser();
+    if(key === 'tbAuto' && window.applyTaskbar) applyTaskbar();
 };
 window.applyAccent=function(){ document.documentElement.style.setProperty('--accent', sysConfig.accent || '#4cc2ff'); };
 document.addEventListener('DOMContentLoaded', applyAccent);
@@ -121,7 +175,7 @@ window.updateCloak = function(key) {
     applyCloak();
 };
 
-var WIN_FAVICON = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAGxElEQVR42u2aW4ic5RnHf8/OZLI7m5iT5rSJGsVDjBFDIli1nvCAikfwdCX2RrwRrxQvWkovhIZSSr2p0CK9aSkULAhKqSJ4ikKMrqfEqKgbc87GdDe7mZ3MzN8L/x+8LJvZQ2Z2l833wDAf3/d+77z/5/k/x13IJZdccskll1xyySWXOS2S4owHLqkgqZQ+L85h4B0R0YgISZoPrAXmA98D1WxdzEWLR4R8XQI2AucAh4DdEXE8XR9zjeoJ+CuAy4D/A7uAvRFRHf1ecab8sZlkIKZo9fOAXwJrgE+AHcAAcHLM35oJ67Rq/Sjg3cAmYB3QsOV7gQMRcfKUyp5mWpaA5cBqYBmwwEuHgCPAfuBQRIyMx5pUOZLOBy4HakA/sBDYbdo3VWJMUzBaCVxjam4AVgFdQAGom57HgX3ATmA78CGwJyJqTX5jife70Nbut3L3RsQPE3K3doKXtAi4C3gYuBLoNuC6aVpPFFADRsyGH52uPgE+Bfp8v+64dRawGLjICvivLb4COBIRRyZ61mIbwV8MPAXcC5QNrmqrzwc6/FGihIoVsx8YNEsuMbCqP7KyljvKvwF8CywBvo+IEyn7ppUBCfjNwG+B6wwKoNMKLxs4Bo6VAjDs9SPAD3aFbXaLIb9fMQOuAz4A9vjdff7tmEwWiTaA3whsBX7hQ3cCJVuzAXwOvA98ZaoXbc0rgKuBlQ6Ig2bFMSujF/gYWOTC5m3gMDASEf1TPXexxeBXAM8k4LsS8NuBvwDvOEVlcUDJ9wrgUeBJ39vpd4/aWJuBg8BrvleJiBOnc/ZolQK819PAsz58JzDP338Dfm+lAJwwzRt+r2hFNSJiQNJ64M92lVfMhqVmzwd+/8RkC6a2KCCx/ibgReACPyrZ318Anrcl+yNiqMleBVM8C4C3Aec5RrxhRjQiojLb6vCCpN9IOizpoKRjkuqSXpa0QtIaScVJtK2LsgJH0rOSLpJUltQ5q/r67DCS1kn6n6R+f4YkHZB0jaRVWQ8+3uElRbLnRkkPSjrXwEvtwNCqOmCjqdowXbuAf7oLIyKq46WnrH+3Eu5wmfyWM0XNz9YAnRHx9WTTXVsUYN/vANb7wOHAVQFed2Q/3qyxyQJoAvA+V3WvJpUikm4F7gB2SPpmxhmQWKDs1nNeUtQcMQiadWKZ1X++1F0ul192jVAEqlbMjS6sdgE9wEJni9NmQStcYKEjd5pZfnQB0xjdGI1h9XOAX3n9C06V4ZJ2XuJWq90TrHInOTBbYkBW6WUBTq7gqpkCRoFPrX4LcDvwSkS8lQEew6p11/oLfN2dKHvGGVBIDlJP6v1CerhRVl8MPO41f4yI/ZKKY7hLwcpcmey5+HRBtyMLNJJ2tmSKLgUOOkiSWP1aW/1dB8owK2pNzrfZ4Atm3EDCNmYDA7IWtWKalt3Y9ALdETEo6SzgIT//a0T02eq1JnuXPPS42f1Dl78PzTgDEj+dn/j9MeBs1+qXmu4VSVcD1wOfAW8CIw6MzaY9C6zQO50ddnrvbRExksSSmWOA/brTljnmkdQ+4GugR9Jjrut7nN6+c5BrjNNXlJxd6m6uaqZ9jzvBWVMJdniPpQbXa2Vc6VFVBfgX8G+nxnozqxl8p2NIP/AnYAvwhWcAHwHvtcr/p6yAJK+XPJYqukhZB1xrH/2d6d4PDGXlsKSyC5zaKCZlVpet/TzwBHDAk6JlzhjVVtG/FQxY42kvHn6eNEX/Y6sNeGjRcDAbjIhhSSXP8QtJ/VA3Y9YDvwbu9sSnz0re6lohWgV+ygowVRea6svs/73JwOJLB0KADkm3A48BnZJecwo8ZGsXvcd6B7z7XVl+ZwVsAP4B/KEdrXBMlvbO68tN9y2m7aCD38dZoHN8KACPAFcZ1GbP8KvuF4bcQ5xtJWDF7HVw7QH+DjwXEUOt6gAnrYAEfBG42AcrJ93fHmCX832M2v8S4AHX8Fh5ax3Uur2m4q5x2MBXe+a3FXgpIurtAD8hBSTgy7Zg5joFU/9b4GizkbT9/R5XgGsd8LI9srlh2deH3Qq/FBG7x2qmpk0BCfjFwA326z6/d9SfelLqNssYSOqy22zx7HCp9xo2i3YA2yNifzpBahf4pgoY9ReeDfbX3S5KjlsZtYioT7Bg6pjI2ukC3jQLJOBvsu9+bitl/jo81j8bjFM215PxeQDKWJPcx/fbDvyUCkjA3+Jg96HXdXisPeVBhIFpovenXQEJ+HMdlD7ywfoi4ihzUGIM38vS3F5H98PMdUlm8UskbZK0bKznZ4IiCmck8FMxIpdccskll1xyySWXXOau/ASZf82BAua1HwAAAABJRU5ErkJggg==';
+var WIN_FAVICON = 'Icons/gem.png';
 function applyCloak() {
     var k = sysConfig.cloak || 'none';
     var sel = cloaks[k];
@@ -138,7 +192,7 @@ function applyCloak() {
     } else {
         document.title = "MythOS";
         let n = document.createElement('link');
-        n.rel = 'icon'; n.type = 'image/svg+xml';
+        n.rel = 'icon'; n.type = 'image/png';
         n.href = WIN_FAVICON;
         document.getElementsByTagName('head')[0].appendChild(n);
     }
@@ -196,7 +250,7 @@ document.addEventListener("DOMContentLoaded", function() {
 
 function renderUI() {
     let dock = document.getElementById('dock-container');
-    let dHTML = '<div class="dock-item dock-start" title="Start" onclick="toggleStartMenu()"><img src="Icons/mythos.png" alt="Start"></div><div class="dock-item" title="Search" onclick="toggleStartMenu();setTimeout(function(){var i=document.getElementById(\'start-search-input\');if(i)i.focus()},120)"><img src="Icons/search.svg" alt="Search"></div><div class="dock-item" title="All apps" onclick="toggleAppDrawer()"><img src="Icons/apps.svg" alt="All apps"></div><div class="dock-sep"></div>';
+    let dHTML = '<div class="dock-item dock-start" title="Start" onclick="toggleStartMenu()"><img src="Icons/gem.png" alt="Start"></div><div class="dock-item" title="Search" onclick="toggleStartMenu();setTimeout(function(){var i=document.getElementById(\'start-search-input\');if(i)i.focus()},120)"><img src="Icons/search.svg" alt="Search"></div><div class="dock-item" title="All apps" onclick="toggleAppDrawer()"><img src="Icons/apps.svg" alt="All apps"></div><div class="dock-sep"></div>';
     
     let pGrid = document.getElementById('pinned-grid');
     let pHTML = '';
@@ -269,7 +323,7 @@ function hideAllCtx() {
 document.addEventListener('click', hideAllCtx);
 
 document.addEventListener('keydown', function(e) {
-    if(bootActive && e.key === 'Enter' && document.getElementById('boot-layer').style.display !== 'none') {
+    if(bootActive && !window.__osUpdating && e.key === 'Enter' && document.getElementById('boot-layer').style.display !== 'none') {
         enterCount++;
         if(enterCount >= 1) skipBootSequence();
         setTimeout(function(){ enterCount = 0; }, 500);
@@ -280,8 +334,12 @@ document.addEventListener('keydown', function(e) {
 });
 
 function startBootSequence() {
-    // MythOS style: loads on its own, no key presses needed
-    setTimeout(function() { if(bootActive) skipBootSequence(); }, 2600);
+    // MythOS style: loads on its own, no key presses needed (after a system update, the update screen runs first, then this reboots)
+    var go = function() { setTimeout(function() { if(bootActive) skipBootSequence(); }, 2600); };
+    if(window.__osUpd) { window.__osUpd.then(function() {
+        [].forEach.call(document.querySelectorAll('#win-boot img'), function(im) { var s = im.getAttribute('src'); im.removeAttribute('src'); setTimeout(function() { im.setAttribute('src', s); }, 30); });
+        go();
+    }); } else go();
 }
 
 function skipBootSequence() {
@@ -305,19 +363,39 @@ function skipBootSequence() {
     }
 }
 
-function showNotification(title, msg) {
+function showNotification(title, msg, app) {
     let c = document.getElementById('toast-container');
+    if (!c) return;
     let t = document.createElement('div');
     t.className = 'toast-notification';
-    t.innerHTML = '<div class="toast-header"><div class="toast-app-info"><div class="toast-icon"><i class="fas fa-bell"></i></div><span>System</span></div><i class="fas fa-times toast-close"></i></div><div class="toast-title">' + title + '</div><div class="toast-body">' + msg + '</div>';
+    const DUR = 6000;
+    var KIND = /couldn|can[\u2019']t|cannot|error|fail|missing|blocked|denied|unable|not (?:allowed|found|enough)/i.test(title + ' ' + msg) ? 'warn' : /installed|saved|restored|emptied|done|ready|success|copied|connected|signed in|updated|added/i.test(title) ? 'ok' : 'info';
+    var TKC = {ok: '#34c98a', warn: '#ff7a59', info: 'var(--accent, #4cc2ff)'}[KIND];
+    var GL = {ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', warn: '<path d="M12 6.5v7M12 17.5h.01"/>', info: '<path d="M12 11v6M12 7.5h.01"/>'}[KIND];
+    var ap = null, isImg = false, ic;
+    if (app && window.APPS) { var al = String(app).toLowerCase(); ap = APPS[app] || APPS[al] || null; if (!ap) for (var ak in APPS) { if (String(APPS[ak].title || '').toLowerCase() === al) { ap = APPS[ak]; break; } } }
+    if (ap && ap.icon) { ic = '<img src="' + ap.icon + '" alt="">'; isImg = true; }
+    else if (/recycle bin/i.test(title)) { ic = '<img src="Icons/bin.png" alt="">'; isImg = true; }
+    else if (KIND === 'info' && !app) { ic = '<img src="Icons/gem.png" alt="">'; isImg = true; }
+    else ic = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + GL + '</svg>';
+    t.classList.add('k-' + KIND);
+    t.style.setProperty('--tk', TKC);
+    t.innerHTML = '<div class="toast-ic' + (isImg ? ' img' : '') + '">' + ic + '</div><div class="toast-main"><div class="toast-head"><span class="toast-app">' + (app || 'MythOS') + '</span><span class="toast-time">now</span></div><div class="toast-title">' + title + '</div><div class="toast-body">' + msg + '</div></div><div class="toast-close" title="Dismiss"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 2l8 8M10 2l-8 8"/></svg></div><i class="toast-bar" style="animation-duration:' + DUR + 'ms"></i>';
     c.appendChild(t);
-    
-    setTimeout(function(){ t.classList.add('show'); }, 100);
-    t.onclick = function() {
+    while (c.children.length > 4) c.firstChild.remove();
+
+    let timer = null, left = DUR, started = 0, gone = false;
+    function close() {
+        if (gone) return; gone = true; clearTimeout(timer);
         t.classList.remove('show');
-        setTimeout(function(){ t.remove(); }, 400);
-    };
-    setTimeout(t.onclick, 6000);
+        setTimeout(function(){ t.remove(); }, 450);
+    }
+    function run() { started = Date.now(); timer = setTimeout(close, left); }
+    t.addEventListener('mouseenter', function(){ clearTimeout(timer); left -= Date.now() - started; });
+    t.addEventListener('mouseleave', function(){ if (!gone) run(); });
+    t.onclick = close;
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ t.classList.add('show'); }); });
+    run();
 }
 
 var welcomeShown = false;
@@ -618,7 +696,7 @@ function openWindow(id) {
 
 function closeWindow(id) {
     let w = document.getElementById('win-' + id);
-    if(w) w.remove();
+    if(w){ w.id = 'closing-' + id; w.classList.add('closing'); setTimeout(function(){ w.remove(); }, 230); }
     if(activeWindowId === id) activeWindowId = null;
     endImmersiveMode();
 }
@@ -685,6 +763,14 @@ document.addEventListener('mouseover', function(e) {
 });
 
 var desktopLayout = JSON.parse(localStorage.getItem('cine_desktop_v2')) || [];
+/* one-time: make sure Messages can be found (taskbar + desktop) */
+try{if(!localStorage.getItem('cine_mig_msg1')&&APPS.messages){APPS.messages.pinned=true;syncPins();if(!desktopLayout.some(function(i){return i.id==='messages'}))desktopLayout.push({type:'app',id:'messages',x:14,y:124});localStorage.setItem('cine_desktop_v2',JSON.stringify(desktopLayout));localStorage.setItem('cine_mig_msg1','1')}}catch(e){}
+/* desktop icons always sit on one neat grid (column 0, row 0 belongs to the Recycle Bin) */
+function gridFix(){var W=100,H=110,X0=14,Y0=14,rows=Math.max(1,Math.floor((window.innerHeight-62-Y0)/H)),used={'0,0':1},ch=false;
+ desktopLayout.forEach(function(it){var c=Math.max(0,Math.round(((it.x||0)-X0)/W)),r=Math.max(0,Math.round(((it.y||0)-Y0)/H));if(r>=rows)r=rows-1;
+  var k=c+','+r;if(used[k]){var f=false;for(var cc=0;cc<60&&!f;cc++)for(var rr=0;rr<rows&&!f;rr++){var kk=cc+','+rr;if(!used[kk]){c=cc;r=rr;k=kk;f=true}}}
+  used[k]=1;var nx=X0+c*W,ny=Y0+r*H;if(it.x!==nx||it.y!==ny){it.x=nx;it.y=ny;ch=true}});
+ if(ch){try{localStorage.setItem('cine_desktop_v2',JSON.stringify(desktopLayout))}catch(e){}}}
 
 function saveDesktop() {
     localStorage.setItem('cine_desktop_v2', JSON.stringify(desktopLayout));
@@ -692,6 +778,7 @@ function saveDesktop() {
 }
 
 function loadDesktop() {
+    try{gridFix()}catch(e){}
     let c = document.getElementById('desktop-area');
     let ex = document.querySelectorAll('.desktop-app');
     for(let j=0; j<ex.length; j++) ex[j].remove();
@@ -704,22 +791,23 @@ function loadDesktop() {
         d.setAttribute('data-idx', idx);
         
         if(item.type === 'folder') {
+            let ids = (item.apps || []).filter(function(a){ return APPS[a]; });
+            let more = ids.length > 4;
+            let mx = ids.slice(0, more ? 3 : 4);
             let gHTML = '<div class="d-folder-grid">';
-            let mx = item.apps.slice(0, 4);
-            mx.forEach(function(a) {
-                if(APPS[a]) gHTML += '<img src="' + APPS[a].icon + '">';
-            });
+            mx.forEach(function(a) { gHTML += '<img src="' + APPS[a].icon + '" alt="" draggable="false">'; });
+            if(more) gHTML += '<span class="d-more">+' + (ids.length - 3) + '</span>';
             gHTML += '</div>';
             if(!item.hideName) gHTML += '<div class="d-label">' + (item.customName || 'Folder') + '</div>';
-            
+
             d.innerHTML = gHTML;
             d.onclick = function(ev) {
                 if(DragSystem.isDragMove) return;
                 ev.stopPropagation();
-                if(!this.classList.contains('expanded-folder')) {
-                    closeAllFolders();
-                    expandFolder(this, item, idx);
-                }
+                let open = document.getElementById('folder-pop');
+                let same = open && open.getAttribute('data-idx') == idx;
+                closeAllFolders();
+                if(!same) expandFolder(this, item, idx);
             };
         } else {
             let a = APPS[item.id];
@@ -755,48 +843,55 @@ function loadDesktop() {
 }
 
 function expandFolder(el, dat, idx) {
-    el.classList.add('expanded-folder');
-    
-    let h = '<div class="folder-header">' + (dat.customName || 'Folder') + ' <i class="fas fa-times" onclick="closeAllFolders(event)"></i></div>';
-    h += '<div class="folder-grid-expanded">';
-    for(let k=0; k<dat.apps.length; k++) {
-        let aId = dat.apps[k];
-        let info = APPS[aId];
-        if(info) {
-            h += '<div class="f-app" onclick="event.stopPropagation(); toggleApp(\'' + aId + '\')"><img src="' + info.icon + '"><span>' + info.title + '</span></div>';
-        }
-    }
+    closeAllFolders();
+    let esc = function(t){ return String(t).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+    let list = (dat.apps || []).filter(function(a){ return APPS[a]; });
+    let pop = document.createElement('div');
+    pop.id = 'folder-pop';
+    pop.setAttribute('data-idx', idx);
+    pop.setAttribute('role', 'dialog');
+    pop.setAttribute('aria-label', dat.customName || 'Folder');
+    let h = '<div class="fp-head"><b>' + esc(dat.customName || 'Folder') + '</b><span>' + list.length + (list.length === 1 ? ' app' : ' apps') + '</span></div><div class="fp-grid">';
+    list.forEach(function(aId) {
+        h += '<button type="button" class="f-app" data-id="' + aId + '" data-f="' + idx + '"><img src="' + APPS[aId].icon + '" alt="" draggable="false"><span>' + esc(APPS[aId].title) + '</span></button>';
+    });
     h += '</div>';
-    el.innerHTML = h;
-    
-    setTimeout(function() {
-        let rect = el.getBoundingClientRect();
-        let sibs = document.querySelectorAll('.desktop-app:not(.expanded-folder)');
-        for(let s=0; s<sibs.length; s++) {
-            let sib = sibs[s];
-            let sr = sib.getBoundingClientRect();
-            if(!(rect.right < sr.left || rect.left > sr.right || rect.bottom < sr.top || rect.top > sr.bottom)) {
-                let push = (rect.bottom - sr.top) + 20;
-                sib.style.transform = 'translateY(' + push + 'px)';
-                sib.setAttribute('data-pushed', 'true');
-            }
-        }
-    }, 50);
+    pop.innerHTML = h;
+    pop.addEventListener('click', function(ev) {
+        let b = ev.target.closest('.f-app');
+        if(!b) return;
+        ev.stopPropagation();
+        closeAllFolders();
+        toggleApp(b.dataset.id);
+    });
+    pop.addEventListener('mousedown', function(ev){ ev.stopPropagation(); });
+    document.body.appendChild(pop);
+
+    let r = el.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
+    let left = Math.max(8, Math.min(r.left + r.width / 2 - pw / 2, window.innerWidth - pw - 8));
+    let top = r.bottom + 10;
+    if(top + ph > window.innerHeight - 64) top = Math.max(8, r.top - ph - 10);
+    pop.style.left = left + 'px';
+    pop.style.top = top + 'px';
+    requestAnimationFrame(function(){ pop.classList.add('on'); });
+    el.classList.add('folder-open');
+
+    window.__folderOut = function(ev) {
+        if(ev.target.closest && (ev.target.closest('#folder-pop') || ev.target.closest('.desktop-app[data-idx="' + idx + '"]') || ev.target.closest('#os-ctx'))) return;
+        closeAllFolders();
+    };
+    window.__folderKey = function(ev) { if(ev.key === 'Escape') closeAllFolders(); };
+    document.addEventListener('mousedown', window.__folderOut, true);
+    document.addEventListener('keydown', window.__folderKey, true);
 }
 
 function closeAllFolders(ev) {
-    if(ev) ev.stopPropagation();
-    let op = document.querySelectorAll('.expanded-folder');
-    if(op.length === 0) return;
-    
-    for(let i=0; i<op.length; i++) op[i].classList.remove('expanded-folder');
-    
-    let push = document.querySelectorAll('.desktop-app[data-pushed="true"]');
-    for(let j=0; j<push.length; j++) {
-        push[j].style.transform = '';
-        push[j].removeAttribute('data-pushed');
-    }
-    setTimeout(loadDesktop, 250);
+    if(ev && ev.stopPropagation) ev.stopPropagation();
+    let p = document.getElementById('folder-pop');
+    if(p) p.remove();
+    document.querySelectorAll('.desktop-app.folder-open').forEach(function(n){ n.classList.remove('folder-open'); });
+    if(window.__folderOut) { document.removeEventListener('mousedown', window.__folderOut, true); window.__folderOut = null; }
+    if(window.__folderKey) { document.removeEventListener('keydown', window.__folderKey, true); window.__folderKey = null; }
 }
 
 function setupAppContextMenu() {
@@ -892,6 +987,7 @@ var DragSystem = {
         
         if(dx > 3 || dy > 3) {
             this.dragging = true; this.isDragMove = true;
+            try{var bn=document.getElementById('d-bin');if(bn){var rb=bn.getBoundingClientRect();bn.classList.toggle('drop',e.clientX>rb.left&&e.clientX<rb.right&&e.clientY>rb.top&&e.clientY<rb.bottom)}}catch(x){}
             if(this.sourceType === 'desktop' || this.sourceType === 'drawer' || this.sourceType === 'dock') {
                 if(this.sourceType === 'drawer') toggleAppDrawer();
                 this.proxy.style.display = 'block';
@@ -919,6 +1015,11 @@ var DragSystem = {
         if(!this.isDragMove && this.sourceType === 'desktop') { this.reset(); return; }
         if(!this.dragging) { this.reset(); return; }
         
+        try{var bn2=document.getElementById('d-bin');if(bn2)bn2.classList.remove('drop');
+          var rb2=bn2&&bn2.getBoundingClientRect();
+          if(rb2&&(this.sourceType==='desktop'||this.sourceType==='drawer'||this.sourceType==='dock')&&e.clientX>rb2.left&&e.clientX<rb2.right&&e.clientY>rb2.top&&e.clientY<rb2.bottom){
+            var aid=this.sourceType==='desktop'?(desktopLayout[this.idx]&&desktopLayout[this.idx].type==='app'?desktopLayout[this.idx].id:null):this.appId;
+            this.reset();if(aid)window.uninstallAnyApp(aid);return}}catch(x){}
         if(this.sourceType === 'desktop' || this.sourceType === 'drawer' || this.sourceType === 'dock') {
             let nx = Math.max(0, Math.min(window.innerWidth - 90, Math.round(e.clientX - 45)));
             let ny = Math.max(0, Math.min(window.innerHeight - 150, Math.round(e.clientY - 45)));
@@ -1094,7 +1195,7 @@ if(cvsSnow) {
     cvsSnow.width = sW; cvsSnow.height = sH;
     
     var flakes = [];
-    for(var f=0; f<30; f++) flakes.push({x: Math.random()*sW, y: Math.random()*sH, r: Math.random()*2, s: Math.random()+0.5});
+    for(var f=0; f<0; f++) flakes.push({x: Math.random()*sW, y: Math.random()*sH, r: Math.random()*2, s: Math.random()+0.5});
     
     function drawSnow() {
         if(isDesktopActive) {
@@ -1138,7 +1239,7 @@ var DOCK=52, MINW=340, MINH=240;
 var geo={}; try{geo=JSON.parse(localStorage.getItem('cine_wm2'))||{}}catch(e){}
 var SIZES={cine:[1180,720],term:[980,640],files:[920,660],web:[1100,700],settings:[980,680],explorer:[1000,640],store:[1180,740],messages:[980,640]};
 function save(){try{localStorage.setItem('cine_wm2',JSON.stringify(geo))}catch(e){}}
-function WA(){var d=document.getElementById('dock-container'),dh=d&&d.getBoundingClientRect().height;if(!dh||dh>90)dh=48;return {w:window.innerWidth,h:window.innerHeight-Math.round(dh)}}
+function WA(){var d=document.getElementById('dock-container'),dh=d&&d.offsetHeight;if(!dh||dh>90)dh=48;if(document.documentElement.classList.contains('tb-auto'))dh=0;if(document.documentElement.getAttribute('data-tbstyle')==='mac')dh=0;return {w:window.innerWidth,h:window.innerHeight-Math.round(dh)}}
 function get(id){return document.getElementById('win-'+id)}
 function wins(){return Array.prototype.slice.call(document.querySelectorAll('.window.os-win'))}
 function box(w){return {x:w.offsetLeft,y:w.offsetTop,w:w.offsetWidth,h:w.offsetHeight}}
@@ -1214,7 +1315,7 @@ function decorate(w,id){
   w.addEventListener('pointerdown',function(){if(!w.classList.contains('focused'))focus(id)},true);
   var g=geo[id];
   put(w,g?clamp(Object.assign({},g)):initial(id));
-  if(g&&g.max){maximize(w,id,true);w.classList.remove('anim')}
+  if((g&&g.max)||document.documentElement.getAttribute('data-tbstyle')==='mac'){maximize(w,id,true);w.classList.remove('anim')}
   syncMax(w);
 }
 var _open=openWindow;
@@ -1316,7 +1417,8 @@ var P={
  eye:'<svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
  trash:'<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
  restore:'<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5"/></svg>',
- pal:'<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.6 0 2-1 1.4-2-.7-1.2 0-2.5 1.5-2.5H17a4 4 0 0 0 4-4C21 6.5 17 3 12 3z"/></svg>'
+ pal:'<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.6 0 2-1 1.4-2-.7-1.2 0-2.5 1.5-2.5H17a4 4 0 0 0 4-4C21 6.5 17 3 12 3z"/></svg>',
+ down:'<svg viewBox="0 0 24 24"><path d="M6 8l6 6 6-6M4 19h16"/></svg>'
 };
 var ctx=document.createElement('div');ctx.id='os-ctx';ctx.setAttribute('popover','manual');document.body.appendChild(ctx);
 function topOn(){try{if(ctx.showPopover&&!ctx.matches(':popover-open'))ctx.showPopover()}catch(e){}}
@@ -1327,6 +1429,10 @@ function item(ic,label,fn,hint,extra){var d=document.createElement('div');d.clas
 function sep(){return document.createElement('hr')}
 function chk(on){return on?'✓':''}
 function setTheme(v){updateSysSetting('theme',v)}
+function taskbarMenu(){
+  var on=!!sysConfig.tbAuto;
+  return[item('down','Auto-hide taskbar',function(){updateSysSetting('tbAuto',!on)},chk(on)),sep()].concat(personalizeMenu());
+}
 function personalizeMenu(){
   var c=sysConfig;
   return[
@@ -1337,7 +1443,6 @@ function personalizeMenu(){
     item('big','Default corners',function(){updateSysSetting('corners','default')},chk(!c.corners||c.corners==='default')),
     item('big','Round corners',function(){updateSysSetting('corners','round')},chk(c.corners==='round')),
     sep(),
-    item('pause','Reduce animations',function(){updateSysSetting('noAnim',!c.noAnim)},chk(c.noAnim)),
     item('pause','Taskbar blur',function(){updateSysSetting('noGlass',!c.noGlass)},chk(!c.noGlass)),
     item('pause','Optimized background',function(){updateSysSetting('optBg',!c.optBg)},chk(c.optBg)),
     item('pause','Show FPS counter',function(){updateSysSetting('showFps',!c.showFps)},chk(c.showFps)),
@@ -1346,7 +1451,7 @@ function personalizeMenu(){
   ]}
 function permAllow(id){var d={gamepad:1,autoplay:1,fullscreen:1,clipboard:1,microphone:0,camera:0,geolocation:0},o={};try{o=JSON.parse(localStorage.getItem('app_perm_v1')||'{}')[id]||{}}catch(e){}
   var m={gamepad:'gamepad',autoplay:'autoplay',fullscreen:'fullscreen',clipboard:'clipboard-write',microphone:'microphone',camera:'camera',geolocation:'geolocation'},out=['speaker-selection'];
-  Object.keys(m).forEach(function(k){var v=o[k]===undefined?d[k]:o[k];if(v)out.push(m[k])});return out.join('; ')}
+  Object.keys(m).forEach(function(k){var v=o[k]===undefined?d[k]:o[k];if(v)out.push(m[k]+' *')});return out.join('; ')}
 window.permAllow=permAllow;
 function appInfo(id){var a=APPS[id];if(!a)return;
   try{openWindow('settings');var n=0,t=setInterval(function(){n++;var f=document.getElementById('frame-settings'),w=f&&f.contentWindow;if(w&&w.showAppDetail){clearInterval(t);w.showAppDetail(id)}else if(n>40){clearInterval(t);appInfoDialog(id)}},150);return}catch(e){}
@@ -1378,13 +1483,13 @@ function appInfoDialog(id){var a=APPS[id];if(!a)return;
      +row('Graphics quality',q?q.charAt(0).toUpperCase()+q.slice(1)+' <a id="aiq" style="color:var(--accent,#4cc2ff);cursor:pointer;margin-left:8px">Reset</a>':'Ask each time')
      +row('Pinned to taskbar',pin?'Yes':'No')+row('On desktop',desk?'Yes':'No')
      +row('Stored in','MythOS app storage in this browser')
-     +'</div><div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:14px 20px 18px;border-top:1px solid '+bd+';margin-top:8px">'+btn('aio',run?'Switch to app':'Open',1)+btn('aip',pin?'Unpin from taskbar':'Pin to taskbar')+btn('aid',desk?'On desktop':'Add to desktop')+(a.user&&window.AppHost?btn('aiu','Uninstall'):'')+'</div></div>';
+     +'</div><div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:14px 20px 18px;border-top:1px solid '+bd+';margin-top:8px">'+btn('aio',run?'Switch to app':'Open',1)+btn('aip',pin?'Unpin from taskbar':'Pin to taskbar')+btn('aid',desk?'On desktop':'Add to desktop')+((a.user&&window.AppHost)||(window.MythosApps&&MythosApps.known(id))?btn('aiu','Uninstall'):'')+'</div></div>';
     var $=function(i){return o.querySelector('#'+i)};
     $('aix').onclick=function(){o.remove()};o.onclick=function(e){if(e.target===o)o.remove()};
     $('aio').onclick=function(){o.remove();run?toggleApp(id):openWindow(id)};
     $('aip').onclick=function(){a.pinned=!pin;syncPins();renderUI();draw()};
     $('aid').onclick=function(){if(desk)return;var n=desktopLayout.length;desktopLayout.push({id:id,x:24+(n%6)*100,y:24+Math.floor(n/6)*110});saveDesktop();draw()};
-    var u=$('aiu');if(u)u.onclick=function(){o.remove();OSDlg.confirm('Uninstall “'+a.title+'”? The app and its data will be removed from this PC.',function(){AppHost.uninstall(id).then(function(){renderUI();loadDesktop()})},'Uninstall')};
+    var u=$('aiu');if(u)u.onclick=function(){o.remove();if(!a.user){uninstallAnyApp(id);return}OSDlg.confirm('Uninstall “'+a.title+'”? The app and its data will be removed from this PC.',function(){AppHost.uninstall(id).then(function(){renderUI();loadDesktop()})},'Uninstall')};
     var rq=$('aiq');if(rq)rq.onclick=function(){try{localStorage.removeItem('app_q_'+id)}catch(e){}q=null;draw()};
     fill()}
   function fill(){var sz=o.querySelector('#aisz'),ct=o.querySelector('#aict');if(!sz)return;
@@ -1407,9 +1512,13 @@ function appMenu(x,y,id,src){
     items.push(item('img','Change icon…',function(){OSDlg.prompt('Image URL for a custom icon (leave empty to reset):',it.customIcon||'',function(u){if(u!==null){if(u.trim())it.customIcon=u.trim();else delete it.customIcon;saveDesktop()}})}));
     items.push(item('x','Remove from desktop',function(){desktopLayout.splice(src.idx,1);saveDesktop()}))}
   items.push(sep());
-  if(a.user&&window.AppHost)items.push(item('trash','Uninstall',function(){OSDlg.confirm('Uninstall \u201c'+a.title+'\u201d? The app and its data will be removed from this PC.',function(){AppHost.uninstall(id).then(function(){renderUI();loadDesktop()})},'Uninstall')},null,' red'));
+  if((a.user&&window.AppHost)||(window.MythosApps&&MythosApps.known(id)))items.push(item('trash','Uninstall',function(){if(!a.user){uninstallAnyApp(id);return}OSDlg.confirm('Uninstall \u201c'+a.title+'\u201d? The app and its data will be removed from this PC.',function(){AppHost.uninstall(id).then(function(){renderUI();loadDesktop()})},'Uninstall')},null,' red'));
   items.push(item('info','App info',function(){appInfo(id)}));
   show(x,y,items)}
+function folderAppMenu(x,y,fi,id){var f=desktopLayout[fi];if(!f||f.type!=='folder')return;
+  show(x,y,[item('app','Open',function(){closeAllFolders();toggleApp(id)}),sep(),
+   item('desk','Move out of folder',function(){closeAllFolders();f.apps=f.apps.filter(function(a){return a!==id});var n=desktopLayout.length;desktopLayout.push({id:id,x:Math.min(window.innerWidth-100,(f.x||24)+90),y:f.y||24});
+     if(f.apps.length===1){var last=f.apps[0];f.type='app';f.id=last;delete f.apps}else if(!f.apps.length){desktopLayout.splice(fi,1)}saveDesktop()})])}
 function folderMenu(x,y,idx){var it=desktopLayout[idx];if(!it)return;
   show(x,y,[item('app','Open folder',function(){var el=document.querySelector('.desktop-app[data-idx="'+idx+'"]');if(el)el.click()}),sep(),
    item('edit','Rename',function(){OSDlg.prompt('Folder name:',it.customName||'Folder',function(nm){if(nm!==null){it.customName=nm.trim()||'Folder';saveDesktop()}})}),
@@ -1460,11 +1569,12 @@ document.addEventListener('contextmenu',function(e){
   var t=e.target;
   if(t.closest&&t.closest('.win-header')){var w=t.closest('.window');e.preventDefault();e.stopImmediatePropagation();focus(w.id.replace('win-',''));windowMenu(e.clientX,e.clientY,w.id.replace('win-',''));return}
   var dic=t.closest&&t.closest('.d-ico[data-place]');if(dic){e.preventDefault();e.stopImmediatePropagation();document.querySelectorAll('.d-ico.sel').forEach(function(z){z.classList.remove('sel')});dic.classList.add('sel');iconMenu(e.clientX,e.clientY,dic);return}
+  var fa=t.closest&&t.closest('#folder-pop .f-app');if(fa){e.preventDefault();e.stopImmediatePropagation();folderAppMenu(e.clientX,e.clientY,+fa.dataset.f,fa.dataset.id);return}
   var ap=t.closest&&t.closest('.desktop-app,.dock-item[data-id],.drawer-item[data-id],.pinned-item[data-id],.rec-item[data-id]');
   if(ap){e.preventDefault();e.stopImmediatePropagation();
     if(ap.classList.contains('desktop-app')){var ix=+ap.dataset.idx,di=desktopLayout[ix];if(di&&di.type==='folder')folderMenu(e.clientX,e.clientY,ix);else if(di)appMenu(e.clientX,e.clientY,di.id,{kind:'desktop',idx:ix})}
     else appMenu(e.clientX,e.clientY,ap.dataset.id,{kind:'shell'});return}
-  if(t.closest&&t.closest('#dock-container')&&!t.closest('.dock-item,.tray-item')){e.preventDefault();e.stopImmediatePropagation();show(e.clientX,e.clientY,personalizeMenu());return}
+  if(t.closest&&t.closest('#dock-container')&&!t.closest('.dock-item,.tray-item')){e.preventDefault();e.stopImmediatePropagation();show(e.clientX,e.clientY,taskbarMenu());return}
   if(t.closest&&t.closest('.window,#dock-container,dialog,#start-menu,#app-drawer,.os-context-menu,#os-ctx,input,textarea'))return;
   e.preventDefault();e.stopImmediatePropagation();desktopMenu(e.clientX,e.clientY);
 },true);
@@ -1553,13 +1663,12 @@ window.togglePower=function(){$('power-pop').classList.toggle('open')};
 document.addEventListener('click',function(){var p=$('power-pop');if(p)p.classList.remove('open')});
 // widgets
 var wp=$('wid-panel');
-$('wid-btn').onclick=function(e){e.stopPropagation();var was=wp.classList.contains('open');closeFlyouts();wp.classList.remove('open');var sm=$('start-menu');if(sm&&sm.classList.contains('open'))toggleStartMenu();if(!was)wp.classList.add('open')};
+var _wb=$('wid-btn');if(_wb)_wb.onclick=function(e){e.stopPropagation();var was=wp.classList.contains('open');closeFlyouts();wp.classList.remove('open');var sm=$('start-menu');if(sm&&sm.classList.contains('open'))toggleStartMenu();if(!was)wp.classList.add('open')};
 wp.addEventListener('click',function(e){e.stopPropagation()});
 var _cf=window.closeFlyouts;window.closeFlyouts=function(){_cf();wp.classList.remove('open')};
 document.addEventListener('click',function(){wp.classList.remove('open')});
 function wtick(){var n=new Date(),h=n.getHours();$('wd-greet').textContent=h<5?'Still up?':h<12?'Good morning':h<18?'Good afternoon':'Good evening';
- $('wd-time').textContent=n.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});$('wd-date').textContent=n.toLocaleDateString([], {weekday:'long',month:'long',day:'numeric'});
- $('wb-day').textContent=n.toLocaleDateString([], {weekday:'long'});$('wb-date').textContent=n.toLocaleDateString([], {month:'short',day:'numeric'})}
+ $('wd-time').textContent=n.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});$('wd-date').textContent=n.toLocaleDateString([], {weekday:'long',month:'long',day:'numeric'})}
 wtick();setInterval(wtick,1000);
 // focus timer
 var total=25*60,left=total,run=null;
@@ -1626,14 +1735,14 @@ document.addEventListener('DOMContentLoaded',applyUser);applyUser();
 var KEY='win_oobe';
 function done(){try{return !!localStorage.getItem(KEY)}catch(e){return false}}
 window.oobeDone=done;
-var st={region:'United States',kb:'US',kb2:null,device:'DESKTOP-'+Math.random().toString(36).slice(2,9).toUpperCase(),mode:'personal',acct:'offline',email:'',user:'',pw:'',
+var st={region:'United States',kb:'US',kb2:null,device:'MYTHOS-'+Math.random().toString(36).slice(2,9).toUpperCase(),mode:'personal',acct:'offline',email:'',user:'',pw:'',
   priv:{location:true,find:true,diag:true,ink:true,tailored:true,ads:true},uses:[]};
 try{var rg=(navigator.language||'en-US').split('-')[1];var MAP={US:'United States',GB:'United Kingdom',CA:'Canada',AU:'Australia',DE:'Germany',FR:'France',IN:'India',JP:'Japan',MX:'Mexico',BR:'Brazil',ES:'Spain',IT:'Italy'};if(MAP[rg])st.region=MAP[rg]}catch(e){}
 var $=function(i){return document.getElementById(i)};
 var P1='#0f6cbd',P2='#2f9be6',T1='#2cb3a8';
 var PAGES_UNUSED;
 /* illustrations (same soft style as the system one) */
-function wrap(inner){return '<svg viewBox="0 0 280 230"><defs><linearGradient id="oa" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f6df0"/><stop offset="1" stop-color="#6a3fdc"/></linearGradient><linearGradient id="ob" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34c3b7"/><stop offset="1" stop-color="#1a9fa0"/></linearGradient><linearGradient id="oc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6fc6ff"/><stop offset="1" stop-color="#2a78f0"/></linearGradient><filter id="osh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#1c3b6b" flood-opacity=".18"/></filter></defs>'+inner+'</svg>'}
+function wrap(inner){return '<svg viewBox="0 0 280 230"><defs><linearGradient id="oa" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f6df0"/><stop offset="1" stop-color="#1f5fd6"/></linearGradient><linearGradient id="ob" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34c3b7"/><stop offset="1" stop-color="#1a9fa0"/></linearGradient><linearGradient id="oc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6fc6ff"/><stop offset="1" stop-color="#2a78f0"/></linearGradient><filter id="osh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#1c3b6b" flood-opacity=".18"/></filter></defs>'+inner+'</svg>'}
 var ILL={
  globe:wrap('<circle cx="140" cy="108" r="78" fill="url(#oc)" filter="url(#osh)"/><g fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"><ellipse cx="140" cy="108" rx="34" ry="78"/><path d="M62 108h156M72 72h136M72 144h136"/></g><path d="M118 62c10-6 24-4 28 4s-6 12-4 20-14 10-22 4-14-18-2-28z" fill="#fff" fill-opacity=".35"/><path d="M168 118c8-4 18 2 16 12s-12 14-18 8-4-16 2-20z" fill="#fff" fill-opacity=".35"/><path d="M204 44c14 0 24 10 24 24 0 18-24 40-24 40s-24-22-24-40c0-14 10-24 24-24z" fill="url(#ob)" filter="url(#osh)"/><circle cx="204" cy="68" r="8" fill="#fff"/><ellipse cx="140" cy="206" rx="70" ry="8" fill="#1c3b6b" opacity=".08"/>'),
  kb:wrap('<rect x="26" y="70" width="228" height="108" rx="12" fill="#fff" filter="url(#osh)"/><g fill="#dfe8f5">'+(function(){var r='';for(var y=0;y<4;y++)for(var x=0;x<10;x++){if(y==3&&(x>1&&x<8))continue;r+='<rect x="'+(40+x*21)+'" y="'+(84+y*22)+'" width="17" height="17" rx="3.5"/>'}return r})()+'<rect x="82" y="150" width="116" height="17" rx="3.5"/></g><rect x="104" y="84" width="17" height="17" rx="3.5" fill="url(#oc)"/><circle cx="214" cy="52" r="26" fill="url(#ob)" filter="url(#osh)"/><path d="M203 52l8 8 14-16" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'),
@@ -1654,26 +1763,24 @@ var OIC={
 };
 function oi(k,off){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+OIC[k]+(off?'<path d="M3.5 3.5l17 17" stroke-width="1.8"/>':'')+'</svg>'}
 
-var NAMES=['PIXEL-PANDA','TURBO-TOAST','NEON-NINJA','COSMIC-CAT','WAFFLE-BOT','LASER-LLAMA','GLITCH-GOOSE','MEGA-MANGO','SPACE-SLOTH','TACO-TANK','ZEN-ZAPPER','BYTE-BEAR'];
-var ACCENTS=['#4cc2ff','#8b7cff','#ff6bb5','#ff8a4c','#3ddc97','#ffd23f'];
-var PERS=[['Gamer 🎮','Frames per second are a lifestyle'],['Chill 🌿','Lo-fi, tea and zero stress'],['Night Owl 🦉','Peak productivity at 2 AM'],['Creator 🎨','Always making something cool'],['Chaos Goblin 🧌','43 tabs and no regrets'],['Speedrunner ⚡','Any% setup, no glitches']];
+var ACCENTS=['#000000','#4cc2ff','#8b7cff','#ff6bb5','#ff8a4c','#3ddc97','#ffd23f'];
 var FONTS=[['Default','"Segoe UI",system-ui,sans-serif'],['Nunito','Nunito,sans-serif'],['Inter','Inter,sans-serif'],['Poppins','Poppins,sans-serif'],['Space Grotesk','"Space Grotesk",sans-serif'],['Fredoka','Fredoka,sans-serif'],['Comic Neue','"Comic Neue",cursive'],['Playfair Display','"Playfair Display",serif'],['JetBrains Mono','"JetBrains Mono",monospace']];
 var CORNERS=[['Sharp','sharp'],['Default','default'],['Round','round']];
 var PAGES=[];
 function pg(ill,h,ds,body,bt){return '<div class="ill">'+ILL[ill]+'</div><div class="rt"><h1>'+h+'</h1><p class="ds">'+ds+'</p>'+body+'<div class="bt">'+bt+'</div></div>'}
 function pick(box,attr,cb){box.onclick=function(e){var b=e.target.closest('button');if(!b||!box.contains(b))return;[].forEach.call(box.children,function(k){k.classList.toggle('on',k===b)});cb(b.dataset[attr])}}
 PAGES.push({r:function(c,next){
-  c.innerHTML='<div class="ill">'+ILL.pc+'</div><div class="rt"><h1>Let’s name your device</h1><p class="ds">Create a name that’s easy to recognize when you connect to a network or share files. The name can’t include spaces or special characters, and has to be 15 characters or fewer.</p><input class="oin" id="odev" maxlength="15" placeholder="Enter device name" spellcheck="false" autocomplete="off"><div class="oerr" id="oerr"></div><div class="bt"><button class="lm" id="orand">🎲 Surprise me</button><button class="lm" id="oskip">Skip for now</button><button class="ac" id="oyes">Next</button></div></div>';
+  c.innerHTML='<div class="ill">'+ILL.pc+'</div><div class="rt"><h1>Name your device</h1><p class="ds">This is the name other devices see on your network. Use up to 15 letters, numbers or hyphens, with no spaces.</p><input class="oin" id="odev" maxlength="15" placeholder="Enter device name" spellcheck="false" autocomplete="off"><div class="oerr" id="oerr"></div><div class="bt"><button class="lm" id="oskip">Skip</button><button class="ac" id="oyes">Next</button></div></div>';
   var i=$('odev');i.value=st.device;i.focus();i.select();
-  function go(){var v=i.value.trim();if(!/^[A-Za-z0-9-]{1,15}$/.test(v)||/^\d+$/.test(v)){$('oerr').textContent='Use 15 or fewer letters, numbers or hyphens, and not only numbers.';return}st.device=v.toUpperCase();next()}
-  $('oyes').onclick=go;i.onkeydown=function(e){if(e.key==='Enter')go()};$('oskip').onclick=next;$('orand').onclick=function(){i.value=NAMES[Math.floor(Math.random()*NAMES.length)];$('oerr').textContent=''}}});
+  function go(){var v=i.value.trim();if(!/^[A-Za-z0-9-]{1,15}$/.test(v)||/^\d+$/.test(v)){$('oerr').textContent='Use up to 15 letters, numbers or hyphens. The name can’t be numbers only.';return}st.device=v.toUpperCase();next()}
+  $('oyes').onclick=go;i.onkeydown=function(e){if(e.key==='Enter')go()};$('oskip').onclick=next}});
 PAGES.push({r:function(c,next){
   var MSI='<svg viewBox="0 0 21 21"><rect x="1" y="1" width="9" height="9" fill="#f25022"/><rect x="11" y="1" width="9" height="9" fill="#7fba00"/><rect x="1" y="11" width="9" height="9" fill="#00a4ef"/><rect x="11" y="11" width="9" height="9" fill="#ffb900"/></svg>';
   var LCI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
   var mode=st.ms?'ms':(st.user&&st.user!=='Player 1'?'local':'ms');
-  var local='<input class="oin" id="ous" placeholder="Account name" maxlength="24" autocomplete="off" spellcheck="false"><div class="oavu"><div class="oprev" id="oprev"></div><div class="oavb"><button class="oup" id="oupl">Upload picture</button><button class="oup" id="orem">Remove</button></div><input type="file" id="oaf" accept="image/*" hidden></div>';
-  var ms='<button class="oup oms" id="oms">'+MSI.replace('<svg ','<svg width="16" height="16" ')+'<span id="omst">Sign up with Microsoft</span></button><input class="oin" id="omcid" placeholder="Application (client) ID from Azure" spellcheck="false" autocomplete="off" style="display:none;margin-top:8px"><p class="onote">You’ll be taken to Microsoft to sign in or create an account. Your name, email and photo carry over to this PC.</p>';
-  c.innerHTML=pg('who','How would you like to sign in?','Pick how you’ll use this PC. You can switch anytime in Settings.','<div class="oseg"><button id="omM">'+MSI.replace('<svg ','<svg width="16" height="16" ')+'Microsoft</button><button id="omL">'+LCI+'Local account</button></div><div id="opL">'+local+'</div><div id="opM">'+ms+'</div><div class="oerr" id="oerr"></div>','<button class="ac" id="oyes">Next</button>');
+  var local='<input class="oin" id="ous" placeholder="Account name" maxlength="24" autocomplete="off" spellcheck="false"><div class="oavu"><div class="oprev" id="oprev"></div><div class="oavb"><button class="oup" id="oupl">Choose picture</button><button class="oup" id="orem">Remove</button></div><input type="file" id="oaf" accept="image/*" hidden></div>';
+  var ms='<button class="oup oms" id="oms">'+MSI.replace('<svg ','<svg width="16" height="16" ')+'<span id="omst">Sign in with Microsoft</span></button><input class="oin" id="omcid" placeholder="Application (client) ID from Azure" spellcheck="false" autocomplete="off" style="display:none;margin-top:8px"><p class="onote">You’ll go to Microsoft to sign in. Your name, email and photo are copied to this PC.</p>';
+  c.innerHTML=pg('who','Sign in','Use a Microsoft account, or keep everything on this PC with a local account. You can change this later in Settings.','<div class="oseg"><button id="omM">'+MSI.replace('<svg ','<svg width="16" height="16" ')+'Microsoft</button><button id="omL">'+LCI+'Local account</button></div><div id="opL">'+local+'</div><div id="opM">'+ms+'</div><div class="oerr" id="oerr"></div>','<button class="ac" id="oyes">Next</button>');
   var i=$('ous');i.value=(st.user&&st.user!=='Player 1')?st.user:'';
   function show(){$('omM').classList.toggle('on',mode==='ms');$('omL').classList.toggle('on',mode==='local');$('opL').style.display=mode==='local'?'':'none';$('opM').style.display=mode==='ms'?'':'none';$('oerr').textContent=''}
   $('omM').onclick=function(){mode='ms';show()};$('omL').onclick=function(){mode='local';show();i.focus()};
@@ -1684,21 +1791,22 @@ PAGES.push({r:function(c,next){
   var ci=$('omcid');ci.value=sysConfig.msClientId||window.WINDOPE_MS_CLIENT_ID||'';
   if(st.ms)$('omst').textContent='Signed in as '+(st.ms.email||st.ms.name)+' ✓';
   $('oms').onclick=function(){
-    if(!ci.value.trim()&&ci.style.display==='none'){ci.style.display='block';ci.focus();$('oerr').textContent='Enter the Application (client) ID of your Azure app registration, then select the button again.';return}
+    if(!ci.value.trim()&&ci.style.display==='none'){ci.style.display='block';ci.focus();$('oerr').textContent='Enter the Application (client) ID from your Azure app, then press the button again.';return}
     $('oerr').textContent='';$('omst').textContent='Waiting for Microsoft…';
-    msSignIn(ci.value).then(function(a){st.ms=a;st.user=a.name;i.value=a.name;if(a.img){st.avatarImg=a.img;prev()}$('omst').textContent='Signed in as '+(a.email||a.name)+' ✓'},function(e){$('omst').textContent='Sign up with Microsoft';if(!window.WINDOPE_MS_CLIENT_ID)ci.style.display='block';$('oerr').textContent=e.message})};
+    msSignIn(ci.value).then(function(a){st.ms=a;st.user=a.name;i.value=a.name;if(a.img){st.avatarImg=a.img;prev()}$('omst').textContent='Signed in as '+(a.email||a.name)+' ✓'},function(e){$('omst').textContent='Sign in with Microsoft';if(!window.WINDOPE_MS_CLIENT_ID)ci.style.display='block';$('oerr').textContent=e.message})};
   function nx(){
-    if(mode==='ms'){if(!st.ms){$('oerr').textContent='Sign in with Microsoft to continue, or choose a local account.';return}st.user=st.ms.name;next();return}
-    var v=i.value.trim();if(!v){$('oerr').textContent='Enter a name for your account.';return}if(/[\\\/\[\]:;|=,+*?<>"@]/.test(v)){$('oerr').textContent='The name can’t include special characters.';return}st.ms=null;st.user=v;next()}
+    if(mode==='ms'){if(!st.ms){$('oerr').textContent='Sign in with Microsoft, or switch to a local account.';return}st.user=st.ms.name;next();return}
+    var v=i.value.trim();if(!v){$('oerr').textContent='Enter an account name.';return}if(/[\\\/\[\]:;|=,+*?<>"@]/.test(v)){$('oerr').textContent='The name can’t contain special characters.';return}st.ms=null;st.user=v;next()}
   show();$('oyes').onclick=nx;i.onkeydown=function(e){if(e.key==='Enter')nx()}}});
 PAGES.push({r:function(c,next){
-  c.innerHTML=pg('globe','Pick your look','Choose light or dark and an accent colour. Try the picker for any colour you like.','<div class="ovibe" id="ovibe"><button data-t="dark" class="'+(st.theme==='dark'?'on':'')+'"><i class="vd"></i>Dark</button><button data-t="light" class="'+(st.theme==='light'?'on':'')+'"><i class="vl"></i>Light</button></div><div class="oacc" id="oacc">'+ACCENTS.map(function(a){return '<button data-c="'+a+'" style="background:'+a+'" class="'+(a===st.accent?'on':'')+'"></button>'}).join('')+'<label class="opick" title="Any colour"><input type="color" id="ocol" value="'+st.accent+'"></label></div>','<button class="ac" id="oyes">Next</button>');
+  c.innerHTML=pg('globe','Appearance','Choose light or dark and an accent colour.','<div class="ovibe" id="ovibe"><button data-t="dark" class="'+(st.theme==='dark'?'on':'')+'"><i class="vd"></i>Dark</button><button data-t="light" class="'+(st.theme==='light'?'on':'')+'"><i class="vl"></i>Light</button></div><div class="oacc" id="oacc">'+ACCENTS.map(function(a){return '<button data-c="'+a+'" style="background:'+a+'" class="'+(a===st.accent?'on':'')+'"></button>'}).join('')+'<label class="opick" title="Any colour"><input type="color" id="ocol" value="'+(st.accent||'#000000')+'"></label></div>','<button class="ac" id="oyes">Next</button>');
   pick($('ovibe'),'t',function(v){st.theme=v;updateSysSetting('theme',v);applyTheme()});
-  function acc(v){st.accent=v;updateSysSetting('accent',v);$('oobe').style.setProperty('--oacc',v)}
+  function acc(v){st.accent=v;updateSysSetting('accent',v);var o=$('oobe'),m=/^#([0-9a-f]{6})$/i.exec(v),l=m?parseInt(m[1].slice(0,2),16)*.299+parseInt(m[1].slice(2,4),16)*.587+parseInt(m[1].slice(4),16)*.114:0;o.style.setProperty('--oacc',v);o.style.setProperty('--o-onacc',l>150?'#000':'#fff');document.documentElement.style.setProperty('--oacc',v);document.documentElement.style.setProperty('--o-onacc',l>150?'#000':'#fff')}
+  if(!st.accent)acc('#000000');else acc(st.accent);
   pick($('oacc'),'c',acc);$('ocol').oninput=function(){acc(this.value);[].forEach.call($('oacc').querySelectorAll('button'),function(k){k.classList.remove('on')})};
   $('oyes').onclick=next}});
 PAGES.push({r:function(c,next){
-  c.innerHTML=pg('kb','Choose your font','This changes the text across the whole system. Add any font you like.','<div class="ofonts" id="ofonts">'+fontList().map(function(n){return '<button data-f="'+n+'" class="'+(st.font===n?'on':'')+'" style="font-family:'+fontStack(n).replace(/"/g,'&quot;')+'!important"><b>'+n+'</b><span>The quick brown fox jumps over 123</span></button>'}).join('')+'</div><div class="oaddf"><button id="ofile">Upload font file</button><input id="ogf" placeholder="Or a Google Font name" spellcheck="false"><button id="ogo">Add</button><input type="file" id="ofin" accept=".ttf,.otf,.woff,.woff2" hidden></div><div class="oerr" id="oerr"></div>','<button class="ac" id="oyes">Next</button>');
+  c.innerHTML=pg('kb','Font','Used for text across the system. You can add your own.','<div class="ofonts" id="ofonts">'+fontList().map(function(n){return '<button data-f="'+n+'" class="'+(st.font===n?'on':'')+'" style="font-family:'+fontStack(n).replace(/"/g,'&quot;')+'!important"><b>'+n+'</b><span>The quick brown fox jumps over 123</span></button>'}).join('')+'</div><div class="oaddf"><button id="ofile">Upload font file</button><input id="ogf" placeholder="Google Font name" spellcheck="false"><button id="ogo">Add</button><input type="file" id="ofin" accept=".ttf,.otf,.woff,.woff2" hidden></div><div class="oerr" id="oerr"></div>','<button class="ac" id="oyes">Next</button>');
   pick($('ofonts'),'f',function(v){st.font=v;updateSysSetting('font',v)});
   function done(n){st.font=sysConfig.font;show()}
   $('ofile').onclick=function(){$('ofin').click()};
@@ -1708,17 +1816,23 @@ PAGES.push({r:function(c,next){
   $('oyes').onclick=next}});
 PAGES.push({r:function(c,next){
   var ks=Object.keys(wallpaperRegistry).filter(function(k){return !wallpaperRegistry[k].locked});
-  c.innerHTML=pg('pc','Pick a wallpaper','You can change it any time, or add your own later.','<div class="owps" id="owps">'+ks.map(function(k){var d=wallpaperRegistry[k],img=/\.(png|jpe?g)$/i.test(d.url),bl=d.url==='bloom',bg=bl?'Wallpapers/bloom-'+(st.theme==='light'?'light':'dark')+'.jpg':(img?d.url:'');return '<button data-w="'+k+'" class="'+(st.wp===k?'on':'')+'"><i style="'+(bg?'background-image:url('+bg+')':'')+'">'+(bg?'':'<video muted preload="metadata" src="'+d.url+'#t=0.1"></video>')+'</i>'+d.name+'</button>'}).join('')+'</div>','<button class="ac" id="oyes">Next</button>');
-  pick($('owps'),'w',function(v){st.wp=v;window.wpMode='both';setWallpaper(v,false,true);obg(v)});$('oyes').onclick=next}});
+  c.innerHTML=pg('pc','Wallpaper','You can change this later in Settings.','<div class="owps" id="owps">'+ks.map(function(k){var d=wallpaperRegistry[k],img=/\.(png|jpe?g)$/i.test(d.url),bl=d.url==='bloom',bg=bl?'Wallpapers/bloom-'+(st.theme==='light'?'light':'dark')+'.jpg':(img?d.url:'');return '<button data-w="'+k+'" class="'+(st.wp===k?'on':'')+'"><i style="'+(bg?'background-image:url('+bg+')':'')+'">'+(bg?'':'<video muted preload="metadata" src="'+d.url+'#t=0.1"></video>')+'</i>'+d.name+'</button>'}).join('')+'</div>','<button class="ac" id="oyes">Next</button>');
+  pick($('owps'),'w',function(v){st.wp=v;window.wpMode='both';setWallpaper(v,false,true);$('oobe').classList.add('wpbg');obg(v)});$('oyes').onclick=next}});
 PAGES.push({r:function(c,next){
   function sw(id,label,on){return '<label class="otog"><span>'+label+'</span><input type="checkbox" id="'+id+'"'+(on?' checked':'')+'><i></i></label>'}
-  c.innerHTML=pg('upd','Fine-tune the details','Windows, taskbar, clock and motion. Everything here lives in Settings too.','<div class="olab">Window corners</div><div class="ocor" id="ocor">'+CORNERS.map(function(x){return '<button data-k="'+x[1]+'" class="'+(st.corners===x[1]?'on':'')+'"><i class="c-'+x[1]+'"></i>'+x[0]+'</button>'}).join('')+'</div>'+sw('oglass','Blurred glass taskbar',st.glass)+sw('o24','24-hour clock',st.clock24)+sw('oanim','Smooth animations',st.anim),'<button class="ac" id="oyes">Finish</button>');
+  var ts=sysConfig.tbStyle||'win11';
+  c.innerHTML=pg('pc','Taskbar','Pick how the taskbar looks. You can change it later in Settings.','<div class="ocor" id="otbs"><button data-k="win11" class="'+(ts==='win11'?'on':'')+'">Windows 11</button><button data-k="mac" class="'+(ts==='mac'?'on':'')+'">macOS</button></div>'+sw('otba','Hide the taskbar until I move to the bottom',!!sysConfig.tbAuto),'<button class="ac" id="oyes">Next</button>');
+  pick($('otbs'),'k',function(v){st.tbStyle=v;updateSysSetting('tbStyle',v)});
+  $('otba').onchange=function(){updateSysSetting('tbAuto',this.checked)};
+  $('oyes').onclick=next}});
+PAGES.push({r:function(c,next){
+  function sw(id,label,on){return '<label class="otog"><span>'+label+'</span><input type="checkbox" id="'+id+'"'+(on?' checked':'')+'><i></i></label>'}
+  c.innerHTML=pg('upd','More options','Window corners, taskbar and clock. All of these are in Settings too.','<div class="olab">Window corners</div><div class="ocor" id="ocor">'+CORNERS.map(function(x){return '<button data-k="'+x[1]+'" class="'+(st.corners===x[1]?'on':'')+'"><i class="c-'+x[1]+'"></i>'+x[0]+'</button>'}).join('')+'</div>'+sw('oglass','Transparent taskbar',st.glass)+sw('o24','24-hour clock',st.clock24),'<button class="ac" id="oyes">Finish</button>');
   pick($('ocor'),'k',function(v){st.corners=v;updateSysSetting('corners',v)});
   $('oglass').onchange=function(){st.glass=this.checked;updateSysSetting('noGlass',!this.checked)};
   $('o24').onchange=function(){st.clock24=this.checked;updateSysSetting('clock24',this.checked)};
-  $('oanim').onchange=function(){st.anim=this.checked};
   $('oyes').onclick=next}});
-ILL.priv=(function(){return '<svg viewBox="0 0 280 230"><defs><linearGradient id="og1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f6df0"/><stop offset="1" stop-color="#6a3fdc"/></linearGradient><linearGradient id="og2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34c3b7"/><stop offset="1" stop-color="#1a9fa0"/></linearGradient><filter id="osh2" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#1c3b6b" flood-opacity=".18"/></filter></defs><path d="M118 76h138a7 7 0 0 1 7 7v92a7 7 0 0 1-7 7h-56l-20 22v-22h-62a7 7 0 0 1-7-7V83a7 7 0 0 1 7-7z" fill="url(#og2)" filter="url(#osh2)"/><rect x="62" y="16" width="160" height="118" rx="9" fill="#fff" filter="url(#osh2)"/><g fill="#e3eded"><rect x="74" y="28" width="38" height="38" rx="4"/><rect x="122" y="28" width="38" height="38" rx="4"/><rect x="170" y="28" width="38" height="38" rx="4"/></g><g fill="none" stroke="#2cb3a8" stroke-width="2.2" stroke-linecap="round"><path d="M93 57s-9-7.5-9-14.5a9 9 0 0 1 18 0c0 7-9 14.5-9 14.5z" fill="#3cc3b8" stroke="none"/><circle cx="93" cy="42.5" r="3.4" fill="#fff" stroke="none"/><circle cx="141" cy="47" r="10"/><path d="M134 49a7 7 0 0 1 14 0M137 53a4 4 0 0 1 8 0M137 44a4.5 4.5 0 0 1 9 0" stroke-width="1.8"/><rect x="180" y="45" width="16" height="12" rx="2" fill="#3cc3b8" stroke="none"/><path d="M184 45v-3a4 4 0 0 1 8 0v3" stroke-width="2.2"/></g><g stroke="#d8dee6" stroke-width="3" stroke-linecap="round"><path d="M100 98v20M108 92v32M116 100v16M124 90v36M132 98v20M140 94v28M148 100v16M156 90v36M164 98v20M172 94v28M180 100v16M188 96v24M196 100v16"/></g><path d="M60 112l42 14v30c0 24-19 40-42 50-23-10-42-26-42-50v-30z" fill="url(#og1)" filter="url(#osh2)"/><path d="M42 158l13 13 24-26" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'})();
+ILL.priv=(function(){return '<svg viewBox="0 0 280 230"><defs><linearGradient id="og1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f6df0"/><stop offset="1" stop-color="#1f5fd6"/></linearGradient><linearGradient id="og2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34c3b7"/><stop offset="1" stop-color="#1a9fa0"/></linearGradient><filter id="osh2" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#1c3b6b" flood-opacity=".18"/></filter></defs><path d="M118 76h138a7 7 0 0 1 7 7v92a7 7 0 0 1-7 7h-56l-20 22v-22h-62a7 7 0 0 1-7-7V83a7 7 0 0 1 7-7z" fill="url(#og2)" filter="url(#osh2)"/><rect x="62" y="16" width="160" height="118" rx="9" fill="#fff" filter="url(#osh2)"/><g fill="#e3eded"><rect x="74" y="28" width="38" height="38" rx="4"/><rect x="122" y="28" width="38" height="38" rx="4"/><rect x="170" y="28" width="38" height="38" rx="4"/></g><g fill="none" stroke="#2cb3a8" stroke-width="2.2" stroke-linecap="round"><path d="M93 57s-9-7.5-9-14.5a9 9 0 0 1 18 0c0 7-9 14.5-9 14.5z" fill="#3cc3b8" stroke="none"/><circle cx="93" cy="42.5" r="3.4" fill="#fff" stroke="none"/><circle cx="141" cy="47" r="10"/><path d="M134 49a7 7 0 0 1 14 0M137 53a4 4 0 0 1 8 0M137 44a4.5 4.5 0 0 1 9 0" stroke-width="1.8"/><rect x="180" y="45" width="16" height="12" rx="2" fill="#3cc3b8" stroke="none"/><path d="M184 45v-3a4 4 0 0 1 8 0v3" stroke-width="2.2"/></g><g stroke="#d8dee6" stroke-width="3" stroke-linecap="round"><path d="M100 98v20M108 92v32M116 100v16M124 90v36M132 98v20M140 94v28M148 100v16M156 90v36M164 98v20M172 94v28M180 100v16M188 96v24M196 100v16"/></g><path d="M60 112l42 14v30c0 24-19 40-42 50-23-10-42-26-42-50v-30z" fill="url(#og1)" filter="url(#osh2)"/><path d="M42 158l13 13 24-26" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'})();
 var STAT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" stroke-linecap="round"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="4.5" r="1.6"/><path d="M5 8.5c4.5 1.2 9.5 1.2 14 0M12 9v5M12 14l-3.5 6M12 14l3.5 6"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>';
 var idx=0;
 function show(){
@@ -1738,12 +1852,12 @@ function obg(k){var d=wallpaperRegistry[k];if(!d)return;var b=$('obg'),v=b.query
     b.style.opacity=1},220)}
 function finishText(){
   var c=$('ocard');c.className='ocard fin';c.style.animation='none';
-  c.innerHTML='<div class="finwrap"><div class="fintxt">Hi, '+(st.user||'Player 1')+'</div><div class="ospin big"></div><div class="fintxt" style="font-size:18px;opacity:.7">Setting things up for you</div></div>';
+  c.innerHTML='<div class="finwrap"><div class="fintxt">Hi, '+(st.user||'Player 1')+'</div><div class="ospin big"></div><div class="fintxt" style="font-size:18px;opacity:.7">Getting things ready</div></div>';
 }
 function finish(){
   var nm=st.user||'Player 1';st.user=nm;
   try{localStorage.setItem(KEY,JSON.stringify({done:1,device:st.device,user:nm,avatar:st.avatar}))}catch(e){}
-  updateSysSetting('userName',nm);updateSysSetting('deviceName',st.device);updateSysSetting('accountType',st.ms?'Microsoft account':'Local account');updateSysSetting('userEmail',st.ms?st.ms.email:'');updateSysSetting('msLinked',!!st.ms);updateSysSetting('srvToken',st.ms&&st.ms.srvToken?st.ms.srvToken:'');updateSysSetting('avatarImg',st.avatarImg||'');updateSysSetting('theme',st.theme);updateSysSetting('accent',st.accent);updateSysSetting('corners',st.corners);updateSysSetting('noGlass',!st.glass);updateSysSetting('clock24',st.clock24);updateSysSetting('noAnim',!st.anim);
+  updateSysSetting('userName',nm);updateSysSetting('deviceName',st.device);updateSysSetting('accountType',st.ms?'Microsoft account':'Local account');updateSysSetting('userEmail',st.ms?st.ms.email:'');updateSysSetting('msLinked',!!st.ms);updateSysSetting('srvToken',st.ms&&st.ms.srvToken?st.ms.srvToken:'');updateSysSetting('avatarImg',st.avatarImg||'');updateSysSetting('theme',st.theme);updateSysSetting('accent',st.accent);updateSysSetting('corners',st.corners);updateSysSetting('noGlass',!st.glass);updateSysSetting('clock24',st.clock24);
   if(window.applyUser)applyUser();
   $('ostat').style.opacity=0;finishText();
   setTimeout(function(){enter()},3000);
@@ -1759,13 +1873,17 @@ function enter(){
     isDesktopActive=true;applyTheme();applyLook();
     if(bv&&bv.style.display!=='none'&&!sysConfig.optBg)bv.play().catch(function(){});
     updateClock();
-    try{showNotification('Welcome, '+st.user+'!','Open Settings any time to change your look.')}catch(e){}
+    try{showNotification('Welcome, '+st.user,'You can change your settings any time in Settings.')}catch(e){}
     welcomeShown=true;
   },2300);
 }
+/* OOBE backdrop: the animated GIF, played as-is */
+function bgfx(){
+  var o=$('oobe');if($('obgfx'))return;
+  var im=document.createElement('img');im.id='obgfx';im.alt='';im.draggable=false;im.src='Wallpapers/oobe-bg.gif';o.insertBefore(im,o.firstChild)}
 window.startOOBE=function(){
   st.theme='light';updateSysSetting('theme','light');applyTheme();
-  var o=$('oobe');o.style.display='block';$('ostat').innerHTML=STAT;idx=0;show();obg(sysConfig.homeWallpaper||'Bloom');
+  var o=$('oobe');o.style.display='block';bgfx();$('ostat').innerHTML=STAT;idx=0;show();obg(sysConfig.homeWallpaper||'Bloom');
 };
 /* hook the boot sequence: first run -> OOBE, afterwards -> lock screen */
 var _skip=skipBootSequence;
@@ -1799,10 +1917,10 @@ window.applyLook=function(){
   var h=document.documentElement,f=sysConfig.font&&sysConfig.font!=='Default'?fontStack(sysConfig.font):null;
   if(f)h.style.setProperty('--os-font',f);else h.style.removeProperty('--os-font');
   h.classList.toggle('os-font',!!f);h.setAttribute('data-corners',sysConfig.corners||'default');h.setAttribute('data-glass',sysConfig.noGlass?'off':'on');
-  var o=document.getElementById('oobe');h.classList.toggle('no-anim',!!sysConfig.noAnim&&!(o&&o.style.display==='block'));
+  var o=document.getElementById('oobe');h.classList.remove('no-anim');if(sysConfig.noAnim){sysConfig.noAnim=false;try{updateSysSetting('noAnim',false)}catch(e){}}
   [].forEach.call(document.querySelectorAll('iframe'),function(fr){try{var d=fr.contentDocument,r=d.documentElement;if(f)r.style.setProperty('--os-font',f);else r.style.removeProperty('--os-font');var st=d.getElementById('osfont');if(f&&!st){st=d.createElement('style');st.id='osfont';st.textContent=CSS;d.head.appendChild(st)}if(st){st.textContent=cfCss+'\n'+CSS;st.disabled=!f}}catch(e){}})
 };
-var _u=window.updateSysSetting;window.updateSysSetting=function(k,v){_u(k,v);if(['font','corners','noGlass','noAnim'].indexOf(k)>-1)applyLook()};
+var _u=window.updateSysSetting;window.updateSysSetting=function(k,v){if(k==='noAnim')v=false;_u(k,v);if(['font','corners','noGlass','noAnim'].indexOf(k)>-1)applyLook()};
 var _t=window.applyTheme;window.applyTheme=function(){_t();applyLook()};
 document.addEventListener('load',function(e){if(e.target&&e.target.tagName==='IFRAME')applyLook()},true);
 document.addEventListener('DOMContentLoaded',function(){applyLook();refreshFonts()});applyLook();setTimeout(refreshFonts,0);
@@ -1845,9 +1963,40 @@ window.msSignIn=function(cid){
         return(bl?resizeAvatar(bl).catch(function(){return''}):Promise.resolve('')).then(function(img){return{name:me.displayName||'User',email:me.mail||me.userPrincipalName||'',img:img,tk:tk}})})})
   }).then(function(acct){if(cid!==window.WINDOPE_MS_CLIENT_ID)updateSysSetting('msClientId',cid);var t=acct.tk;delete acct.tk;return serverLogin(t).then(function(st){acct.srvToken=st;return acct},function(){acct.srvToken='';return acct})});
 };
+/* Xbox tokens: installing Xbox from the MythOS Store gives 10,000 tokens once. Games in the Xyth app are bought with tokens (GTA V = 500). */
+window.xboxWallet={
+  welcome:10000,
+  bal:function(){return Math.max(0,Math.floor(+sysConfig.xboxTokens||0))},
+  welcomed:function(){return !!sysConfig.xboxWelcome},
+  grant:function(){if(sysConfig.xboxWelcome)return false;updateSysSetting('xboxWelcome',true);updateSysSetting('xboxTokens',this.bal()+this.welcome);return true},
+  owns:function(id){return(sysConfig.xboxOwned||[]).indexOf(id)>-1},
+  buy:function(id,cost){if(this.owns(id))return{ok:true,already:true};cost=Math.max(0,Math.floor(+cost||0));if(this.bal()<cost)return{ok:false,need:cost-this.bal()};
+    updateSysSetting('xboxTokens',this.bal()-cost);var o=(sysConfig.xboxOwned||[]).slice();o.push(id);updateSysSetting('xboxOwned',o);return{ok:true}}
+};
+/* Xbox profile: a Microsoft account gets its own gamertag, gamerscore and picture in the Xyth app. Needs one extra one-tap OK from Microsoft. */
+window.xboxUser=function(){var c=sysConfig||{};if(c.accountType!=='Microsoft account')return null;return{ms:true,tag:c.xboxTag||'',score:c.xboxScore,pic:c.xboxPic||'',asked:c.xboxNo||0}};
+window.msXboxLink=function(){
+  var cid=(sysConfig.msClientId||window.WINDOPE_MS_CLIENT_ID||'').trim(),XS='XboxLive.signin offline_access';
+  if(sysConfig.accountType!=='Microsoft account')return Promise.reject(new Error('Sign in to MythOS with a Microsoft account to use your Xbox profile.'));
+  if(!/^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(cid)||location.protocol==='file:'||!window.crypto||!crypto.subtle)return Promise.reject(new Error('Linking Xbox needs MythOS running from http://localhost or https.'));
+  var redirect=msRedirectUri(),ver=rnd(32),state=rnd(8),hint=sysConfig.userEmail||'';
+  return crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)).then(function(h){
+    var url=AUTH+'authorize?client_id='+cid+'&response_type=code&redirect_uri='+encodeURIComponent(redirect)+'&response_mode=query&scope='+encodeURIComponent(XS)+'&code_challenge='+b64(h)+'&code_challenge_method=S256&state='+state+(hint?'&login_hint='+encodeURIComponent(hint):'&prompt=select_account');
+    var w=window.open(url,'msauth','width=480,height=680');
+    if(!w)throw new Error('Popup blocked. Allow popups for this page and try again.');
+    return new Promise(function(res,rej){
+      var t=setInterval(function(){if(w.closed){clearInterval(t);window.removeEventListener('message',on);rej(new Error('Sign-in window was closed.'))}},500);
+      function on(e){if(e.origin!==location.origin||!e.data||!e.data.msauth||e.data.state!==state)return;clearInterval(t);window.removeEventListener('message',on);e.data.error?rej(new Error(e.data.error)):res(e.data.code)}
+      window.addEventListener('message',on)})
+  }).then(function(code){
+    return fetch(AUTH+'token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:cid,grant_type:'authorization_code',code:code,redirect_uri:redirect,code_verifier:ver,scope:XS})}).then(function(r){return r.json()}).then(function(t){if(!t.access_token)throw new Error(t.error_description||'Microsoft didn’t allow Xbox access.');return t.access_token})
+  }).then(function(tk){
+    return fetch(serverBase()+'/api/xbox-profile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:tk})}).then(function(r){return r.json().then(function(j){if(j&&j.gamertag)return j;throw new Error((j&&j.error)||'Couldn’t get your Xbox profile.')})},function(){throw new Error('Couldn’t reach the MythOS server to read your Xbox profile.')})
+  }).then(function(x){updateSysSetting('xboxTag',x.gamertag);updateSysSetting('xboxScore',x.gamerscore);updateSysSetting('xboxPic',x.pic||'');updateSysSetting('xboxNo',0);return x});
+};
 window.msApply=function(a){updateSysSetting('userName',a.name);updateSysSetting('userEmail',a.email);updateSysSetting('accountType','Microsoft account');if(a.img)updateSysSetting('avatarImg',a.img);updateSysSetting('srvToken',a.srvToken||'');updateSysSetting('msLinked',true);applyUser()};
 
-/* Windope server (Messages + usage info). It checks your Microsoft token with Microsoft Graph and gives this OS a session token. */
+/* MythOS server (Messages + usage info). It checks your Microsoft token with Microsoft Graph and gives this OS a session token. */
 window.serverBase=function(){var d=window.WINDOPE_SERVER||(/^https?:$/.test(location.protocol)?location.origin:'http://localhost:8080');return String(sysConfig.serverUrl||d).trim().replace(/\/+$/,'')};
 function serverLogin(tk){if(!tk)return Promise.reject(0);var ctl=new AbortController(),to=setTimeout(function(){ctl.abort()},8000);
   return fetch(serverBase()+'/api/ms-login',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({token:tk})}).then(function(r){clearTimeout(to);return r.json().then(function(j){if(!r.ok||!j.token)throw 0;return j.token})},function(){clearTimeout(to);throw 0})}
@@ -1940,6 +2089,36 @@ function detect(files,entry,fallback){
 /* ---- build a self-contained page from files ---- */
 function norm(base,rel){var parts=(base?base.split('/'):[]).concat(rel.split('/')),o=[];parts.forEach(function(p){if(p===''||p==='.')return;if(p==='..')o.pop();else o.push(p)});return o.join('/')}
 function dirOf(p){var i=p.lastIndexOf('/');return i<0?'':p.slice(0,i)}
+/* ---- Friday Night Funkin' detection: every common engine, from the file names AND from the page itself ---- */
+var FNF_ENG=[
+ ['Psych Engine',/psych[ _\-]?engine|psychengine|(^|[\/_\- ])psych([\/_\-. ]|$)/,/(^|\/)mods\/[^\/\n]+\/(?:data|images|songs|weeks|characters|stages)\//],
+ ['Kade Engine',/kade[ _\-]?engine|kadeengine|(^|[\/_\- ])kade([\/_\-. ]|$)/,/modcharts?\/|assets\/preload\/data\/(?:songs|weeks?)\//],
+ ['Forever Engine',/forever[ _\-]?engine|foreverengine|(^|[\/_\- ])forever([\/_\-. ]|$)/,/assets\/(?:data|images)\/foreverengine|forever-?underscore/],
+ ['Codename Engine',/codename[ _\-]?engine|codenameengine|(^|[\/_\- ])codename([\/_\-. ]|$)/,/(^|\/)addons\/[^\/\n]+\/(?:data|songs)\//],
+ ['V-Slice (Funkin\u2019 0.3+)',/v-?slice|vslice/,/\.fnfc(\n|$)|assets\/preload\/data\/(?:players|stickers)\/|funkin\/vis\//],
+ ['FPS Plus',/fps[ _\-]?plus|fpsplus/,null],['Leather Engine',/leather[ _\-]?engine|leatherengine/,null],
+ ['Andromeda Engine',/andromeda[ _\-]?engine/,null],['Mic\u2019d Up Engine',/mic.?d[ _\-]?up/,null],
+ ['JS Engine',/(^|[\/_\- ])js[ _\-]?engine/,null],['Troll Engine',/troll[ _\-]?engine/,null],['NovaFlare Engine',/novaflare/,null],
+ ['Denpa Engine',/denpa[ _\-]?engine/,null],['Hex Engine',/hex[ _\-]?engine/,null],['Ghost Engine',/ghost[ _\-]?engine/,null],
+ ['Stepmania-style rhythm engine',/stepmania|\.ssc(\n|$)/,null]
+];
+function fnfInfo(paths,html){
+  var all=(paths||[]).map(function(p){return String(p).toLowerCase()}).join('\n'),h=String(html||'').slice(0,300000).toLowerCase(),txt=all+'\n'+h,i,eng='';
+  for(i=0;i<FNF_ENG.length&&!eng;i++){var e=FNF_ENG[i];if(e[1].test(txt)||(e[2]&&e[2].test(all)))eng=e[0]}
+  var sure=/friday[ _\-]?night[ _\-]?funkin|funkin|freaky ?menu|bopeebo|dadbattle|(^|[^a-z0-9])fnf([^a-z0-9]|$)/.test(txt);
+  var songs=/(^|\/)assets\/(?:songs|data\/songs?|preload\/(?:data|songs)|shared\/(?:images|data))\//.test(all)||/(^|\/)songs\/[^\/\n]+\//.test(all),
+      audio=/(^|\/)(?:inst|voices)[^\/\n]*\.(?:ogg|mp3|wav)(\n|$)/.test(all),
+      chart=/(^|\/)(?:weeks?|characters|stages)\/[^\/\n]+\.(?:json|xml|lua|hx|hscript)(\n|$)|-?chart\.json(\n|$)|\.fnfc(\n|$)/.test(all),
+      ui=/note_?assets|healthbar|gfdancetitle|logobumpin|bfholdingnote|ratings?\/(?:sick|good|bad|shit)/.test(all),
+      haxe=/lime\.embed|manifest\/default\.json|openfl|applicationmain|flixel/.test(txt);
+  var fnf=sure||!!eng&&(songs||audio||chart||ui||haxe)||(songs&&audio)||(audio&&(chart||ui))||(haxe&&songs&&(chart||ui));
+  if(eng&&!fnf&&(songs||audio||chart))fnf=true;
+  if(fnf&&!eng){if(/(^|\/)mods\//.test(all)&&/assets\/shared\//.test(all))eng='Psych Engine';else if(/assets\/preload\//.test(all)&&haxe)eng='Friday Night Funkin\u2019'}
+  return{fnf:!!fnf,engine:fnf?eng:''}
+}
+/* what a Funkin' page needs inside the app window: keyboard focus, no page scrolling on arrows, no right-click menu */
+var FNF_RUN="(function(){addEventListener('contextmenu',function(e){e.preventDefault()});addEventListener('keydown',function(e){if(/^(Arrow|Space)/.test(e.code))e.preventDefault()},true);function f(){try{window.focus();var c=document.querySelector('canvas');if(c){c.tabIndex=0;c.focus()}}catch(e){}}addEventListener('load',function(){f();setTimeout(f,500);setTimeout(f,2000)});addEventListener('pointerdown',f,true)})()";
+
 /* Runs INSIDE the app page: any relative path the app asks for (fetch, XHR, Image, Audio, script, Worker...) is served from the app's own files */
 function vfsShim(ID,B){
   var P=window.parent,W=window,pd='',Q='high';try{Q=P.AppHost.quality(ID)}catch(e){}
@@ -1972,7 +2151,7 @@ function vfs(id,p,base){
   var key=id+'|'+hit;if(vurls[key])return vurls[key];
   return vurls[key]=URL.createObjectURL(new Blob([files[hit]],{type:MIME[ext(hit)]||'application/octet-stream'}))
 }
-function build(files,entry,id){
+function build(files,entry,id,fnf){
   var blobs={},dec=new TextDecoder();
   function skip(u){return /^(https?:|\/\/|data:|blob:|#|mailto:|javascript:|about:)/i.test(u)}
   function blobFor(path){
@@ -1984,7 +2163,7 @@ function build(files,entry,id){
   var html=dec.decode(files[entry]),base=dirOf(entry);
   html=html.replace(/\b(src|href|poster|data-src)\s*=\s*(["'])([^"']*)\2/gi,function(m,a,q,u){if(!u||skip(u))return m;var p=norm(base,u.split(/[?#]/)[0]);if(/\.html?$/i.test(p))return m;var f=blobFor(p);return f?a+'='+q+f+q:m});
   html=html.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g,function(m,q,u){if(skip(u))return m;var f=blobFor(norm(base,u.split(/[?#]/)[0]));return f?'url("'+f+'")':m});
-  if(id){mem[id]=files;var tag='<script>('+vfsShim.toString()+')('+JSON.stringify(id)+','+JSON.stringify(base)+')<\/script>';
+  if(id){mem[id]=files;var tag='<script>('+vfsShim.toString()+')('+JSON.stringify(id)+','+JSON.stringify(base)+')<\/script>'+(fnf?'<script>'+FNF_RUN+'<\/script>':'');
     html=/<head[^>]*>/i.test(html)?html.replace(/<head[^>]*>/i,function(m){return m+tag}):tag+html}
   return html;
 }
@@ -1992,7 +2171,7 @@ function build(files,entry,id){
 function tile(name){var h=0;for(var i=0;i<name.length;i++)h=(h*31+name.charCodeAt(i))%360;return 'data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="hsl('+h+',60%,42%)"/><text x="32" y="44" font-family="Segoe UI,Arial" font-weight="700" font-size="30" text-anchor="middle" fill="#fff">'+(name.trim()[0]||'A').toUpperCase()+'</text></svg>')}
 function register(rec,lazy){
   var path='user:'+rec.id,html;
-  if(!lazy){try{html=rec.single?rec.html:build(rec.files,rec.entry,rec.id)}catch(e){msg('Couldn’t open '+rec.name,e.message);return null}
+  if(!lazy){try{html=rec.single?rec.html:build(rec.files,rec.entry,rec.id,rec.fnf)}catch(e){msg('Couldn’t open '+rec.name,e.message);return null}
     if(window._INLINE_APPS===undefined)window._INLINE_APPS={};window._INLINE_APPS[path]=html}
   var wasPinned=APPS[rec.id]&&APPS[rec.id].pinned,nm=String(rec.name||'App').replace(/[<>&"]/g,'');
   APPS[rec.id]={title:nm,path:path,icon:rec.icon||tile(nm),pinned:wasPinned!==undefined?wasPinned:true,user:true,lazy:!!lazy,rec:rec,file:rec.file};
@@ -2008,7 +2187,7 @@ window.openWindow=function(id){
   if(a&&a.user&&a.lazy&&!(window._INLINE_APPS&&window._INLINE_APPS[a.path])){
     return loadFiles(id).then(function(files){
       if(!files){msg('Couldn’t open '+a.title,'Its files are missing. Uninstall it and add it again.');return}
-      var html;try{html=build(files,a.rec.entry,id)}catch(e){msg('Couldn’t open '+a.title,e.message);return}
+      var html;try{html=build(files,a.rec.entry,id,a.rec.fnf)}catch(e){msg('Couldn’t open '+a.title,e.message);return}
       if(window._INLINE_APPS===undefined)window._INLINE_APPS={};window._INLINE_APPS[a.path]=html;a.lazy=false;_ow(id)})
   }
   return _ow(id)
@@ -2018,6 +2197,7 @@ function slug(n){return 'u_'+n.toLowerCase().replace(/\.[^.]+$/,'').replace(/[^a
 function pretty(n){return n.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' ').replace(/\b\w/g,function(m){return m.toUpperCase()}).trim()||'App'}
 function installRec(rec,open){
   if(!rec.added)rec.added=Date.now();
+  if(!rec.fnf){try{var fi=fnfInfo(rec.files?Object.keys(rec.files):[],rec.single?rec.html:(rec.files&&rec.files[rec.entry]?new TextDecoder().decode(rec.files[rec.entry].subarray(0,250000)):''));if(fi.fnf){rec.fnf=true;rec.engine=rec.engine||fi.engine}}catch(e){}}
   Object.keys(APPS).forEach(function(k){if(APPS[k].user&&APPS[k].title===rec.name)rec.id=k});
   var meta={},k2;for(k2 in rec)if(k2!=='files')meta[k2]=rec[k2];
   var jobs=[tx('readwrite',function(s){return s.put(meta)})];
@@ -2079,7 +2259,7 @@ function askQuality(a){return new Promise(function(res){
   if(sv){res(sv);return}
   var nm=String(a.title).replace(/[<>&]/g,''),o=document.createElement('div');o.className='mq-ov';
   var ctl=(window.OSControllers&&OSControllers().length)?'<br>🎮 Controller detected: '+OSControllers()[0].name.replace(/[<>&]/g,''):'';
-  o.innerHTML='<div class="mq-dlg" role="dialog" aria-modal="true" aria-labelledby="mqh"><div class="mq-body"><h2 id="mqh">Graphics quality</h2><p>'+(a.rec.fnf?'<b>Friday Night Funkin’ detected.</b> ':'')+'Pick how “'+nm+'” loads. This decides which game files are loaded first.'+ctl+'</p><div class="mq-opts"><button class="mq-opt rec" data-q="high"><b>High</b><small>Loads all files<br>Full sharpness</small></button><button class="mq-opt" data-q="medium"><b>Medium</b><small>Normal files<br>75% · 45 FPS</small></button><button class="mq-opt" data-q="low"><b>Low</b><small>Essentials first<br>50% · 30 FPS</small></button></div><label class="mq-chk"><input type="checkbox" id="qrem">Remember for this app</label></div><div class="mq-foot"><button class="mq-btn" id="qx">Cancel</button></div></div>';
+  o.innerHTML='<div class="mq-dlg" role="dialog" aria-modal="true" aria-labelledby="mqh"><div class="mq-body"><h2 id="mqh">Graphics quality</h2><p>'+(a.rec.fnf?'<b>Friday Night Funkin’ detected'+(a.rec.engine?' ('+String(a.rec.engine).replace(/[<>&]/g,'')+')':'')+'.</b> Rhythm games play best on High. ':'')+'Pick how “'+nm+'” loads. This decides which game files are loaded first.'+ctl+'</p><div class="mq-opts"><button class="mq-opt rec" data-q="high"><b>High</b><small>Loads all files<br>Full sharpness</small></button><button class="mq-opt" data-q="medium"><b>Medium</b><small>Normal files<br>75% · 45 FPS</small></button><button class="mq-opt" data-q="low"><b>Low</b><small>Essentials first<br>50% · 30 FPS</small></button></div><label class="mq-chk"><input type="checkbox" id="qrem">Remember for this app</label></div><div class="mq-foot"><button class="mq-btn" id="qx">Cancel</button></div></div>';
   document.body.appendChild(o);
   o.querySelector('#qx').onclick=function(){o.remove();res(null)};
   [].forEach.call(o.querySelectorAll('[data-q]'),function(b){b.onclick=function(){var q=b.dataset.q;if(o.querySelector('#qrem').checked){try{localStorage.setItem(K,q)}catch(e){}}o.remove();res(q)}})})}
@@ -2088,7 +2268,7 @@ function preloadApp(a,q){return new Promise(function(res){
   var id=a.rec.id;loadFiles(id).then(function(files){
     if(!files){res();return}if(!mem[id])mem[id]=files;
     var keys=Object.keys(files),ES=/\.(html?|js|mjs|css|json|wasm|xml|txt|atlas|data)$/i,MD=/\.(png|jpe?g|gif|webp|svg|bmp|ico|woff2?|ttf|otf|fnt)$/i;
-    var list=keys.filter(function(k){return q==='high'?true:q==='medium'?(ES.test(k)||MD.test(k)):ES.test(k)});
+    var list=keys.filter(function(k){return q==='high'&&!(a.rec&&a.rec.fnf)?true:(q==='medium'||q==='high')?(ES.test(k)||MD.test(k)):ES.test(k)});
     list.sort(function(x,y){return(ES.test(x)?0:MD.test(x)?1:2)-(ES.test(y)?0:MD.test(y)?1:2)});
     var o=document.createElement('div');o.className='mq-load';
     var ttl=String(a.title).replace(/[<>&]/g,''),ic=a.icon&&/^(data:|Icons\/|http)/.test(a.icon)?'<img src="'+a.icon+'" alt="">':'<div class="mq-ph">'+(ttl.charAt(0)||'•').toUpperCase()+'</div>';
@@ -2101,7 +2281,7 @@ function preloadApp(a,q){return new Promise(function(res){
       if(i<n){setTimeout(step,0);return}
       setTimeout(function(){o.remove();res()},Math.max(250,700-(Date.now()-t0)))})()
   }).catch(function(){res()})})}
-window.AppHost={loadFiles:function(id){return loadFiles(id)},buildPage:function(id,entry){return build(mem[id],entry,id)},readZip:readZip,fails:{},fail:function(id,u){(this.fails[id]=this.fails[id]||[]).push(String(u))},installFolder:function(name,files,entry,open,info){info=info||{};var d=detect(files,entry,pretty(name));var nm=info.fnf&&/^(index|untitled|app|game)?$/i.test(d.name.replace(/\s/g,''))?'Friday Night Funkin\u2019':d.name;
+window.AppHost={fnfInfo:fnfInfo,loadFiles:function(id){return loadFiles(id)},buildPage:function(id,entry){return build(mem[id],entry,id)},readZip:readZip,fails:{},fail:function(id,u){(this.fails[id]=this.fails[id]||[]).push(String(u))},installFolder:function(name,files,entry,open,info){info=info||{};var d=detect(files,entry,pretty(name));var nm=info.fnf&&/^(index|untitled|app|game)?$/i.test(d.name.replace(/\s/g,''))?'Friday Night Funkin\u2019':d.name;
   return installRec({id:slug(nm),name:nm,icon:d.icon,file:name+'.zip',fnf:!!info.fnf,engine:info.engine||'',single:false,files:files,entry:entry},open!==false)},quality:function(id){return(APPS[id]&&APPS[id].q)||'high'},resetQuality:function(id){try{localStorage.removeItem('app_q_'+id)}catch(e){}},zipHasHtml:zipHasHtml,installFile:installFile,installText:installText,vfs:vfs,
   peek:function(name,text){var f={};f['index.html']=new TextEncoder().encode(text);return detect(f,'index.html',pretty(name))},
   uninstall:function(id){delete APPS[id];delete mem[id];Object.keys(vurls).forEach(function(k){if(k.indexOf(id+'|')===0){URL.revokeObjectURL(vurls[k]);delete vurls[k]}});if(window._INLINE_APPS)delete window._INLINE_APPS['user:'+id];return Promise.all([tx('readwrite',function(s){return s.delete(id)}),tx('readwrite',function(s){return s.delete(id)},'files')]).then(function(){try{closeWindow(id)}catch(e){}refreshUI()})}};
@@ -2141,7 +2321,7 @@ window.BinHost={
  restoreAll:function(){if(!this.count()){try{showNotification('Recycle Bin','There is nothing to restore.')}catch(e){}return}this.run(function(w){w.restoreAll()})},
  dragging:function(on){var b=document.getElementById('d-bin');if(b)b.classList.toggle('drop',!!on&&false)},
  drop:function(txt){var m=/^mythos-bin:(.*)$/.exec(txt||'');if(!m)return;var d;try{d=JSON.parse(m[1])}catch(e){return}var w=this.frame(),n=0;
-  if(w){n=w.trashItems(d.p,d.n)}else{try{var r=JSON.parse(localStorage.getItem('win_fs_v1')),dir=r,ok=true;d.p.forEach(function(k){dir=dir&&dir.c&&dir.c[k]});if(dir&&dir.t==='d'&&!dir.dev&&d.p[0]!=='Recycle Bin'){var bin=r.c['Recycle Bin'];d.n.forEach(function(nm){var it=dir.c[nm];if(!it||it.k==='app')return;var b=nm,i=2;while(bin.c[b])b=nm.replace(/(\.[^.]*)?$/,' ('+(i++)+')$1');it.rb={p:d.p.slice(),n:nm,at:Date.now()};bin.c[b]=it;delete dir.c[nm];n++});localStorage.setItem('win_fs_v1',JSON.stringify(r))}}catch(e){}}
+  if(w){var ap=w.appsIn?w.appsIn(d.p,d.n):[];if(ap.length){OSDlg.confirm('Uninstall '+ap.map(function(x){return '\u201c'+x+'\u201d'}).join(', ')+'? The app and its data will be removed from this PC.',function(){ap.forEach(function(x){w.uninstallApp(d.p,x)});try{showNotification('Recycle Bin',ap.length+' app'+(ap.length==1?'':'s')+' uninstalled.')}catch(e){}},'Uninstall')}n=w.trashItems(d.p,d.n)}else{try{var r=JSON.parse(localStorage.getItem('win_fs_v1')),dir=r,ok=true;d.p.forEach(function(k){dir=dir&&dir.c&&dir.c[k]});if(dir&&dir.t==='d'&&!dir.dev&&d.p[0]!=='Recycle Bin'){var bin=r.c['Recycle Bin'];d.n.forEach(function(nm){var it=dir.c[nm];if(!it||it.k==='app')return;var b=nm,i=2;while(bin.c[b])b=nm.replace(/(\.[^.]*)?$/,' ('+(i++)+')$1');it.rb={p:d.p.slice(),n:nm,at:Date.now()};bin.c[b]=it;delete dir.c[nm];n++});localStorage.setItem('win_fs_v1',JSON.stringify(r))}}catch(e){}}
   window.updateBinIcon();try{if(n)showNotification('Recycle Bin',n+' item'+(n==1?'':'s')+' moved to the Recycle Bin.')}catch(e){}}
 };
 (function(){var b=document.getElementById('d-bin');if(!b)return;
@@ -2213,14 +2393,14 @@ document.head.appendChild(css);
 var dim=document.createElement('div');dim.id='os-dim';document.body.appendChild(dim);
 function apply(){
   var c=sysConfig,h=document.documentElement;
-  h.setAttribute('data-tbalign',c.tbAlign||'center');h.setAttribute('data-tbsize',c.tbSize||'medium');h.setAttribute('data-dsize',c.deskSize||'default');
+  h.setAttribute('data-tbalign',c.tbAlign||'center');h.setAttribute('data-tbstyle',c.tbStyle||'win11');h.setAttribute('data-tbsize',c.tbSize||'medium');h.setAttribute('data-dsize',c.deskSize||'default');
   h.setAttribute('data-wpfit',c.wpFit||'cover');h.setAttribute('data-toast',c.toastPos||'br');
   h.classList.toggle('nolabels',c.deskLabels===false);h.classList.toggle('nodesk',c.deskIcons===false);h.classList.toggle('nowid',c.showWidgets===false);
   dim.style.opacity=String(Math.max(0,Math.min(.7,(100-(c.brightness==null?100:c.brightness))/100)));
   var n=document.getElementById('night-overlay');
   if(n&&c.nightLight!==undefined){var al=(c.nightStrength||16)/100;n.style.background='rgba(255,140,30,'+al+')';n.style.opacity=c.nightLight?'1':'0'}
 }
-var NK=['tbAlign','tbSize','deskSize','wpFit','toastPos','deskLabels','deskIcons','showWidgets','brightness','nightLight','nightStrength'];
+var NK=['tbStyle','tbAlign','tbSize','deskSize','wpFit','toastPos','deskLabels','deskIcons','showWidgets','brightness','nightLight','nightStrength'];
 var u4=window.updateSysSetting;window.updateSysSetting=function(k,v){u4(k,v);if(NK.indexOf(k)>-1)apply()};
 apply();document.addEventListener('DOMContentLoaded',apply);
 window.setMasterVolume=function(v){var q=document.getElementById('qs-vol');if(q){q.value=v;q.oninput&&q.oninput.call(q)}};
@@ -2306,4 +2486,68 @@ window.ytKey=function(){return sysConfig.youtubeApiKey||atob('b1JKci1KLXlZQV90Nk
  document.addEventListener('selectstart',function(e){var t=e.target;if(t&&t.nodeType===3)t=t.parentElement;if(t&&t.closest&&t.closest('input,textarea,[contenteditable]'))return;if(onUI(e)||!(t&&t.closest&&t.closest('.win-body,iframe')))e.preventDefault()},true);
  document.addEventListener('dragstart',function(e){var t=e.target;if(t&&t.closest&&t.closest('#desk-icons .d-ico[draggable="true"],iframe'))return;if(onUI(e)||(t&&t.tagName==='IMG'))e.preventDefault()},true);
  document.addEventListener('contextmenu',function(e){if(e.pointerType==='touch'&&onUI(e))e.preventDefault()},true);
+})();
+
+/* built-in wallpapers are sped up to keep files small; play them back at half speed so they look normal */
+(function(){var R=.5;function fix(v){try{if(!v||v.tagName!=='VIDEO'||!/^(bg-video|lock-video)$/.test(v.id))return;var s=v.getAttribute('src')||v.currentSrc||'';if(/^(blob:|data:)/.test(s)||!/\.(mp4)$/i.test(s.split(/[?#]/)[0]))return;v.defaultPlaybackRate=R;v.playbackRate=R}catch(e){}}
+['loadedmetadata','loadeddata','play','playing','ratechange'].forEach(function(ev){document.addEventListener(ev,function(e){var v=e.target;if(v&&v.tagName==='VIDEO'&&/^(bg-video|lock-video)$/.test(v.id)){var s=v.getAttribute('src')||'';if(/^(blob:|data:)/.test(s)||!/\.mp4$/i.test(s.split(/[?#]/)[0]))return;if(v.playbackRate!==R){v.defaultPlaybackRate=R;v.playbackRate=R}}},true)});
+setInterval(function(){fix(document.getElementById('bg-video'));fix(document.getElementById('lock-video'))},1000)})();
+/* =====================  FACTORY RESET  (wipes settings, files and every installed / extra app) ===================== */
+window.factoryReset=function(){
+ var done=false;function fin(){if(done)return;done=true;location.reload()}
+ setTimeout(fin,3000);
+ try{Object.keys(APPS).forEach(function(k){if(APPS[k]&&APPS[k].user)try{closeWindow(k)}catch(e){}})}catch(e){}
+ try{localStorage.clear()}catch(e){}try{sessionStorage.clear()}catch(e){}try{if(window.caches)caches.keys().then(function(l){l.forEach(function(k){caches.delete(k)})})}catch(e){}try{document.cookie.split(';').forEach(function(c){var n=c.split('=')[0].trim();if(n)document.cookie=n+'=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/'})}catch(e){}
+ try{(indexedDB.databases?indexedDB.databases():Promise.resolve([])).then(function(l){return Promise.all((l||[]).map(function(d){return new Promise(function(r){var q=indexedDB.deleteDatabase(d.name);q.onsuccess=q.onerror=q.onblocked=function(){r()}})}))}).then(fin,fin)}catch(e){fin()}};
+
+/* =====================  DRAG AN APP ONTO THE RECYCLE BIN = UNINSTALL  ===================== */
+window.uninstallAnyApp=function(id){
+ var a=APPS[id];if(!a)return;
+ if(/^(explorer|settings|store|customize|browser)$/.test(id)){try{showNotification('Recycle Bin','“'+a.title+'” is part of MythOS and can’t be uninstalled.')}catch(e){}return}
+ OSDlg.confirm('Uninstall “'+a.title+'”? The app and its data will be removed from this PC.',function(){
+  var t=a.title;
+  function after(){
+   try{desktopLayout=desktopLayout.filter(function(i){return !(i.type==='app'&&i.id===id)});desktopLayout.forEach(function(i){if(i.type==='folder'&&i.apps)i.apps=i.apps.filter(function(x){return x!==id})});saveDesktop()}catch(e){}
+   try{closeWindow(id)}catch(e){}
+   try{refreshUI();loadDesktop()}catch(e){}
+   try{showNotification('Recycle Bin','“'+t+'” was uninstalled.'+(window.MythosApps&&MythosApps.known(id)?' You can download it again from the MythOS Store.':''))}catch(e){}}
+  if(a.user&&window.AppHost){AppHost.uninstall(id).then(after,after)}
+  else if(window.MythosApps&&MythosApps.known(id)){MythosApps.uninstall(id);after()}
+  else{try{var l=JSON.parse(localStorage.getItem('win_removed_apps')||'[]');if(l.indexOf(id)<0)l.push(id);localStorage.setItem('win_removed_apps',JSON.stringify(l))}catch(e){}delete APPS[id];after()}
+ },'Uninstall')};
+
+/* =====================  PICK A PICTURE FROM THE FILES APP  ===================== */
+window.pickImageFromFiles=function(cb){
+ var was=!!document.getElementById('win-explorer');window._pickCb=cb;window._pickOpened=!was;
+ openWindow('explorer');
+ var tries=0;(function arm(){var f=document.getElementById('frame-explorer'),w=f&&f.contentWindow;if(w&&w.Explorer&&w.Explorer.setPick){w.Explorer.setPick(true);return}if(++tries<40)setTimeout(arm,100)})()};
+
+
+/* =====================  APPS THAT HAVEN'T BEEN DOWNLOADED YET  ===================== */
+(function(){var o=window.openWindow;window.openWindow=function(id){
+ if(window.MythosApps&&MythosApps.known(id)&&!APPS[id]){try{showNotification('MythOS Store','“'+((BUILTIN_APPS[id]||{}).title||id)+'” isn’t installed. Download it from the MythOS Store.')}catch(e){}return o.call(this,'store')}
+ var pa=APPS[id];if(pa&&pa.pkg&&!(window._INLINE_APPS&&_INLINE_APPS[pa.path])){var me=this,ar=arguments;MythosPkg.load(id).then(function(pk){if(pk)o.apply(me,ar);else{try{MythosApps.uninstall(id);showNotification('MythOS Store','The files for “'+pa.title+'” are missing. Download it again from the Store.')}catch(e){}}});return}
+ return o.apply(this,arguments)}})();
+
+/* =====================  MOTION: everything animates, and it can't be switched off  ===================== */
+window.MOTION_CSS=':root{--e1:cubic-bezier(.22,1,.36,1);--e2:cubic-bezier(.34,1.56,.64,1)}'
++'html{scroll-behavior:smooth}'
++':where(button,[role=button],.btn,select,input,textarea,a,.row,.nv,.tab,.card,.tile,.chip,.item,.pf,label){transition:background-color .18s,color .18s,border-color .18s,box-shadow .22s,opacity .2s,filter .2s,translate .26s var(--e1),scale .26s var(--e2),transform .22s var(--e1)}'
++':where(button,[role=button],.btn,.chip,.tab):active{scale:.95}'
++':where(.card,.tile,.item,.cd,.app,.pf):hover{translate:0 -3px}'
++':where(.card,.tile,.item,.cd,.app,.pf):active{translate:0 0;scale:.98}'
++'@keyframes mPop{from{opacity:0;scale:.95;translate:0 8px}}'
++'@keyframes mPage{from{opacity:0;translate:0 14px}}'
++'@keyframes mRow{from{opacity:0;translate:0 8px}}'
++':where([role=dialog],[role=menu],[role=listbox],.modal,.menu,.popup,.popover,.pop,.dropdown,.ctx,.toast,.sheet,.mov:not([hidden]) .mdlg){animation:mPop .26s var(--e1) backwards}'
++':where(.pg,.page,.pane,.tabpage,.panel.on,.view.on){animation:mPage .42s var(--e1) backwards}'
++':where(.grp>.row,.list>*,.items>*,.cg>*,.grid>*){animation:mRow .45s var(--e1) backwards}'
++[1,2,3,4,5,6,7,8,9,10,11,12].map(function(i){return ':where(.grp>.row,.list>*,.items>*,.cg>*,.grid>*):nth-child('+i+'){animation-delay:'+(i*32)+'ms}'}).join('')
++':where(.sw i,.sw i::before,.sw i::after,input[type=range]){transition:all .22s var(--e1)}';
+(function(){
+  function skip(fr,d){return fr.id==='gf'||fr.classList.contains('web')||/Xyth/.test(d.title||'')}
+  function put(fr){try{var d=fr.contentDocument;if(!d||!d.head||d.getElementById('os-motion')||skip(fr,d))return;var st=d.createElement('style');st.id='os-motion';st.textContent=window.MOTION_CSS;d.head.appendChild(st)}catch(e){}}
+  document.addEventListener('load',function(e){if(e.target&&e.target.tagName==='IFRAME')put(e.target)},true);
+  try{new MutationObserver(function(ms){ms.forEach(function(m){[].forEach.call(m.addedNodes,function(n){if(n.tagName==='IFRAME')setTimeout(function(){put(n)},50)})})}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
+  [].forEach.call(document.querySelectorAll('iframe'),put);
 })();

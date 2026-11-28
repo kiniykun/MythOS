@@ -38,3 +38,44 @@ The server needs a place to run. Easiest from a phone:
 Menus change over time, so follow Replit's current screens if they look different.
 
 Free alternative later from a computer: GitHub (private repo) + Render using `render.yaml`, as above.
+
+## Xbox profile (gamertag, picture, gamerscore)
+People who signed in to MythOS with a Microsoft account get a one-tap "Use my Xbox profile" prompt the first time they open the Xbox app. It asks Microsoft for the `XboxLive.signin` permission and the MythOS server (`/api/xbox-profile`) turns that into the gamertag, picture and gamerscore. Nothing is stored on the server. Local accounts keep their own name.
+- Your Azure app registration must allow personal Microsoft accounts (the default `common` setting in `windope-config.js` does).
+- A Microsoft account with no Xbox profile gets a short message instead.
+
+## Assistant (AI) key
+The key is never in the OS files. It only lives on the server, as an environment variable (on Render: Environment tab).
+
+Option A (simplest, uses OpenRouter directly, the same provider as your clean-api):
+- `OPENROUTER_API_KEY` your OpenRouter key
+- `AI_MODEL` optional, default `anthropic/claude-sonnet-4.6`
+
+Option B (use your hosted clean-api as the middle step):
+- `AI_BASE` your API address ending in `/v1`, like `https://my-api.onrender.com/v1`
+- `AI_KEY` the `API_KEY` you set on that API
+- `AI_MODEL` an OpenRouter model name, like `anthropic/claude-sonnet-4.6`
+
+Also optional: `AI_RPM` requests per minute per person (default 20).
+The Assistant app sends chats to `/ai` on the MythOS server, which adds the key and relays the answer.
+- `AI_ORIGINS` optional, extra website addresses allowed to use the Assistant (comma separated). By default only your own MythOS address can.
+
+Privacy: the server relays each chat and keeps nothing. It does not save messages or log what people write. Chat history stays in each person's own browser. The AI provider (OpenRouter and the model's company) does receive the messages to answer them, so check their data settings.
+
+## Free hosting on Render (no paid disk)
+`render.yaml` is set to the free plan and has no disk. Render's free plan erases the server's files whenever it sleeps or redeploys, so accounts and Messages history are saved to a free Upstash Redis database instead:
+1. Make a free account at upstash.com and create a Redis database (free plan).
+2. Copy its REST URL and REST token (REST API section).
+3. On Render, add them as `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`.
+On start the server restores everything from there, and every change is copied back a moment later. Without these two variables it still runs, but history is lost whenever Render restarts it.
+
+Free Render sleeps after 15 minutes without visitors and takes about a minute to wake. To keep it awake, add a free monitor (for example UptimeRobot) that opens `https://YOUR-APP.onrender.com/api/health` every 5 minutes.
+
+Usage info (`/insights`) is stored in a temporary file and resets on restart on the free plan.
+
+## Releasing updates
+- **New MythOS version:** raise `build` and `version` in `update.js`, `version.json` and the small script at the top of `index.html`. People who open the new copy see the "MythOS needs to be updated" screen once, then the OS reboots to the lock screen. Put the list of what's new in `CUR.notes` if you want it to differ from the default.
+- **Store app changed (Xyth, MythGPT):** raise that app's number in `APP_VER` in `script.js`. Anyone who has it installed gets a notification and an Update button in the Store, with no uninstalling needed. Their games, chats and settings stay.
+
+## SoundCloud in Music
+The Dockerfile runs `npm install` for you, so Render needs nothing extra. On your PC, `start-server.sh` does it the first time; on Windows run `npm install` inside `server` once before `start-server.bat`.

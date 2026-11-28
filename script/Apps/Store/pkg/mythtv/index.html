@@ -1,0 +1,28 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>MythTV</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--accent:#4cc2ff;--bg:#0b0b14;--bar:#15151f;--fg:#ececec;--mut:#9b9b9b;--hov:rgba(255,255,255,.1)}
+html.light{--bg:#fff;--bar:#f3f3f6;--fg:#111;--mut:#666;--hov:rgba(0,0,0,.07)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--fg);font:13px "Segoe UI",system-ui,sans-serif;overflow:hidden}
+#bar{height:36px;display:flex;align-items:center;gap:4px;padding:0 8px;background:var(--bar)}
+#bar b{margin-right:auto;font-weight:600;padding-left:4px}
+button{border:0;background:none;color:var(--fg);cursor:pointer;padding:6px 10px;border-radius:6px;font:inherit}
+button:hover{background:var(--hov)}
+#f{position:absolute;top:36px;left:0;right:0;bottom:0;width:100%;height:calc(100% - 36px);border:0;background:#0b0b14}
+#msg{position:absolute;top:36px;left:0;right:0;bottom:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;text-align:center;color:var(--mut)}
+#msg button{background:var(--accent);color:#000;padding:8px 16px}
+</style></head><body>
+<div id="bar"><b>MythTV</b><button id="rl" title="Reload">Reload</button><button id="op" title="Open in a new tab">Open in browser</button></div>
+<iframe id="f" allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; gamepad" allowfullscreen></iframe>
+<div id="msg"><div>MythTV can’t load right now. Check your connection.</div><button id="rt">Try again</button></div>
+<script>
+var URL_='https://kiniykun.github.io/MythTV/#/',f=document.getElementById('f'),msg=document.getElementById('msg');
+try{var SC=parent.sysConfig||{};document.documentElement.style.setProperty('--accent',SC.accent||'#4cc2ff');if(SC.theme==='light')document.documentElement.classList.add('light')}catch(e){}
+function go(){msg.style.display='none';f.style.display='block';f.src=URL_}
+document.getElementById('rl').onclick=go;document.getElementById('rt').onclick=go;
+document.getElementById('op').onclick=function(){window.open(URL_,'_blank','noopener')};
+window.addEventListener('offline',function(){f.style.display='none';msg.style.display='flex'});
+window.addEventListener('online',go);
+if(navigator.onLine===false){f.style.display='none';msg.style.display='flex'}else go();
+</script></body></html>
