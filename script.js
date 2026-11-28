@@ -9,7 +9,7 @@ var APPS = {
     'browser': {title: 'Drift', path: 'script/Apps/Browser/index.html', icon: 'Icons/drift.png', pinned: true},
     'xbox': {title: 'Xyth', path: 'pkg:xbox', pkg: 'xbox', icon: 'Icons/xbox.png', pinned: true},
     'ai': {title: 'MythGPT', path: 'pkg:ai', pkg: 'ai', icon: 'Icons/ai.png', pinned: true},
-    'mythtv': {title: 'MythTV', path: 'pkg:mythtv', pkg: 'mythtv', icon: 'Icons/mythtv.png', pinned: true},
+    'mythtv': {title: 'MythTV', path: 'pkg:mythtv', pkg: 'mythtv', icon: 'Icons/mythtv.svg', pinned: true},
     'store': {title: 'MythOS Store', path: 'script/Apps/Store/index.html', icon: 'Icons/store.svg', pinned: true},
     'messages': {title: 'Messages', path: 'script/Apps/Messages/index.html', icon: 'Icons/messages.png', pinned: true},
     'youtube': {title: 'YouTube', path: 'script/Apps/YouTube/index.html', icon: 'Icons/youtube.svg', pinned: true},
