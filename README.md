@@ -1,24 +1,15 @@
 # MythOS
 
-A full desktop experience that lives in your browser. Grand Opening edition.
+A WebOS
 
-## Features
+## Stuff
 
-- A polished first-run setup with light and dark looks and your own accent colour
-- Sign in with Microsoft or keep a private local account, with your own name and picture
-- A desktop with draggable icons, a taskbar, a Start menu and a quick settings panel
-- Windows you can move, resize, snap and minimize, just like a real PC
-- Files app with folders, drag and drop, and a working Recycle Bin you can restore from
-- A Recycle Bin icon on the desktop that shows an empty bin, and turns into a full bin when there are deleted items to restore
-- Live wallpapers, including the Bloom collection, and your own uploads
-- Personalization: themes, accent colours, fonts, rounded corners and glass effects
-- Built-in apps for everyday use, including messages to chat with friends
-- MythOS Store for apps and games
-- An Xbox app with its own MythOS Store page, My games, controller support, and X-button support on PlayStation controllers
-- Right-click the taskbar to turn on Auto-hide taskbar: it slides down and comes back when you touch the bottom of the screen
-- Microsoft accounts use their own Xbox gamertag, picture and gamerscore in the Xbox app
-- Right-click menus everywhere, and your settings are saved for next time
+It runs HTMLs instead Of EXE files.
 
-More coming soon.
+and it has games on Xyth Mario Galaxy, GTA 5 and Sonic Mania. more coming soon
 
-© kiniykun. All rights reserved.
+and You can SignUp with Microsoft Or have A local account 
+
+I’m too lazy to put more if you want to see it all go to the site 
+
+THIS IS HEAVILY INSPIRED BY FIGURE OS
