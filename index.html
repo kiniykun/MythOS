@@ -1,208 +1,36 @@
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>MythOS</title>
-  <link rel="icon" type="image/png" href="Icons/gem.png">
-  <link rel="alternate icon" type="image/png" href="Icons/gem.png">
-  <link rel="apple-touch-icon" href="Icons/gem.png">
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@900&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
-  
-  
-  <script src="windope-config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js" defer></script>
-  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
-  
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Inter:wght@400;600&family=Poppins:wght@400;600&family=Space+Grotesk:wght@400;600&family=Fredoka:wght@400;600&family=Comic+Neue:wght@400;700&family=Playfair+Display:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=3">
-  <link rel="stylesheet" href="lockscreen.css?v=3">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>MythOS</title>
+<link rel="icon" type="image/png" href="Icons/gem.png">
+<style>html,body{margin:0;height:100%;background:#000}</style>
 </head>
-
-<body id="desktop-area" role="application">
-
-<!-- accessibility wrapper for screen readers -->
-<div id="fps-counter" aria-live="polite"><span id="fps-val">60</span> FPS</div>
-
-<dialog id="mobile-warning" aria-modal="true">
-  <div class="mobile-box">
-    <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
-    <h2>Device is not fully supported</h2>
-    <p>Double tap anywhere to continue</p>
-  </div>
-</dialog>
-
-<div id="top-trigger" aria-hidden="true"></div>
-<div id="bottom-trigger" aria-hidden="true"></div>
-
-<section id="boot-layer" aria-label="MythOS startup">
-  <div id="win-boot">
-    <img class="win-logo" src="Icons/boot-anim.gif" alt="">
-    <img class="win-spin-gif" src="Icons/boot-loading.gif" alt="">
-  </div>
-</section>
-
-<main id="lock-screen" onclick="unlockSystem()" role="presentation">
-  <div id="lock-bloom" aria-hidden="true"></div>
-  <video id="lock-video" preload="auto" autoplay loop muted playsinline aria-hidden="true"></video>
-  <img id="lock-img" class="media__fallback" alt="Lockscreen Background">
-  
- <article id="lock-ui" class="ls"></article>
-</main>
-
-<!-- Base OS Backgrounds -->
-<div id="wp-fallback" aria-hidden="true"></div>
-<div id="wp-bloom" aria-hidden="true"></div>
-<video id="bg-video" preload="auto" loop muted playsinline aria-hidden="true"></video>
-<img id="bg-img" class="media__fallback" alt="Desktop Background">
-<div id="wp-wash" aria-hidden="true"></div>
-<canvas id="snow-fx" aria-hidden="true"></canvas>
-
-<header id="hud-top">
-  <div class="hud-day" id="lbl-day">FRIDAY</div>
-</header>
-
-
-
-<div id="drag-proxy" aria-hidden="true">
-  <div id="folder-badge" class="hidden-badge">2</div>
-  <img id="proxy-img" src="" alt="Dragging">
-</div>
-
-<!-- Taskbar -->
-<nav id="dock-container" aria-label="System Taskbar"></nav>
-<section id="windows-layer" aria-live="assertive"></section>
-
-<!-- Modals -->
-<dialog id="wallpaper-menu" aria-label="Wallpaper Settings">
-  <header class="wp-modal-header">
-    <h2>Personalization &rsaquo; Background</h2>
-    <i class="fas fa-times close-icon" role="button" tabindex="0" onclick="var menu = document.getElementById('wallpaper-menu'); menu.classList.remove('open'); if (menu.close) { menu.close(); }"></i>
-  </header>
-  
-  <div class="wp-controls-row">
-    <fieldset class="segmented-control">
-      <label><input type="radio" name="wpmd" value="both" checked onclick="window.wpMode='both'"><span>Both</span></label>
-      <label><input type="radio" name="wpmd" value="home" onclick="window.wpMode='home'"><span>Homescreen</span></label>
-      <label><input type="radio" name="wpmd" value="lock" onclick="window.wpMode='lock'"><span>Lockscreen</span></label>
-    </fieldset>
-    
-    <div class="loop-toggle-container">
-      <span class="loop-label">Adapt to light mode</span>
-      <label class="switch wp-loop-switch"><input type="checkbox" id="wp-adapt-chk" checked><span class="slider"></span></label>
-      <span class="loop-label" style="margin-left:14px">Loop</span>
-      <label class="switch wp-loop-switch">
-        <input type="checkbox" id="wp-loop-chk">
-        <span class="slider"></span>
-      </label>
-    </div>
-  </div>
-
-  <div class="wp-grid-container">
-    <div id="wp-grid-unlocked" class="wp-grid"></div>
-    <div id="wp-grid-locked" class="wp-grid" style="display:none"></div>
-  </div>
-</dialog>
-
-
-
-<!-- Desktop icons -->
-<div id="desk-icons">
-  <div class="d-ico" id="d-bin" data-app="explorer" data-place="bin" tabindex="0"><img src="Icons/bin.png" alt=""><span>Recycle Bin</span></div>
-</div>
-<!-- Widgets -->
-<div class="flyout" id="wid-panel">
-  <div class="wd-hello"><div><small id="wd-greet">Good evening</small><b id="wd-time">00:00</b></div><div class="wd-date" id="wd-date"></div></div>
-  <div class="wd-card"><div class="wd-h">Focus timer</div><div class="wd-timer" id="wd-tm">25:00</div>
-    <div class="wd-btns"><button id="wd-go">Start</button><button id="wd-rs">Reset</button><select id="wd-len"><option value="25">25 min</option><option value="15">15 min</option><option value="50">50 min</option><option value="5">5 min</option></select></div>
-    <div class="wd-bar"><i id="wd-pb"></i></div></div>
-  <div class="wd-card"><div class="wd-h">Quick notes</div><textarea id="wd-note" placeholder="Jot something down. It saves automatically."></textarea></div>
-  <div class="wd-card"><div class="wd-h">This device</div><div class="wd-stats"><div><b id="wd-cpu">-</b><small>Cores</small></div><div><b id="wd-mem">-</b><small>Memory</small></div><div><b id="wd-bat">-</b><small>Battery</small></div></div></div>
-</div>
-<!-- MythOS system tray & flyouts -->
-<div id="tray">
-  <div class="tray-btn" id="tray-qs" title="Quick settings">
-    <svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/></svg>
-    <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>
-    <svg viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 10v4"/><rect x="4" y="9" width="10" height="6" fill="currentColor" stroke="none"/></svg>
-  </div>
-  <div class="tray-btn" id="tray-clock" title="Calendar"><span id="tc-time">12:00 AM</span><span id="tc-date">1/1/2026</span></div>
-  <div class="tray-btn" id="tray-show" title="Show desktop"></div>
-</div>
-<div class="flyout" id="qs-panel">
-  <div class="qs-tiles" id="qs-tiles"></div>
-  <div class="qs-row"><span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></span><input type="range" id="qs-bright" min="40" max="100" value="100"></div>
-  <div class="qs-row"><span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></span><input type="range" id="qs-vol" min="0" max="100" value="100"></div>
-  <div class="qs-foot"><span id="qs-batt">Battery</span><button onclick="openWindow('settings');closeFlyouts()"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg> Settings</button></div>
-</div>
-<div class="flyout" id="cal-panel">
-  <div class="cal-big" id="cal-big"></div><div class="cal-sub" id="cal-sub"></div>
-  <div class="cal-head"><b id="cal-title"></b><div><button id="cal-prev">&#8249;</button><button id="cal-next">&#8250;</button></div></div>
-  <div class="cal-grid" id="cal-grid"></div>
-</div>
-<div id="night-overlay"></div>
-<aside id="start-menu" class="os-menu" aria-label="Start Menu">
-  <div class="start-search-bar">
-    <i class="fas fa-search search-icon" aria-hidden="true"></i>
-    <input type="text" id="start-search-input" placeholder="Type here to search" aria-label="Search Settings">
-  </div>
-  <header class="pinned-header">
-    <h3>Pinned</h3><button class="all-apps" onclick="toggleStartMenu();toggleAppDrawer()">All apps &#8250;</button>
-  </header>
-  <div class="pinned-grid" id="pinned-grid"></div>
-  <header class="pinned-header"><h3>Recommended</h3></header>
-  <div class="rec-grid" id="rec-grid"></div>
-  <footer class="start-footer">
-    <div class="user-profile">
-      <div class="user-avatar"><svg class="mu-av" viewBox="0 0 32 32" width="20" height="20" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="2.4"><circle cx="16" cy="12.2" r="4.6"/><path d="M6.6 26.5c.9-4.6 4.5-7.2 9.4-7.2s8.5 2.6 9.4 7.2"/><path d="M4.2 14.5A12.6 12.6 0 0 1 11 4.6" stroke-width="1.6" opacity=".55"/></svg></div>
-      <span class="user-role">Administrator</span>
-    </div>
-    <span class="power-btn" role="button" tabindex="0" onclick="event.stopPropagation();togglePower()" aria-label="Power"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M12 3v9M6.5 6.5a8 8 0 1 0 11 0"/></svg></span>
-    <div id="power-pop"><div onclick="lockNow()">Lock</div><div onclick="location.reload()">Restart</div><div onclick="location.reload()">Shut down</div></div>
-  </footer>
-</aside>
-
-<dialog id="app-drawer" aria-label="All Applications" onclick="if(event.target.id==='app-drawer')toggleAppDrawer()">
-  <div class="drawer-search-wrap">
-    <i class="fas fa-search search-icon" aria-hidden="true"></i>
-    <input type="text" class="drawer-search-input" placeholder="Search apps..." onkeyup="filterDrawer(this.value)">
-  </div>
-  <div class="drawer-grid" id="drawer-grid"></div>
-</dialog>
-
-<!-- Context Menus (Refactored to semantic <menu> tags) -->
-<menu id="app-context-menu" class="os-context-menu" role="menu"></menu>
-
-<menu id="drawer-ctx-menu" class="os-context-menu" role="menu">
-    <li class="ctx-item" id="ctx-pin-app" role="menuitem" tabindex="0"><i class="fas fa-thumbtack fa-fw" aria-hidden="true"></i> Pin to Taskbar</li>
-</menu>
-
-<menu id="dock-ctx-menu" class="os-context-menu" role="menu">
-    <li class="ctx-item" id="ctx-unpin-app" role="menuitem" tabindex="0"><i class="fas fa-unlink fa-fw" aria-hidden="true"></i> Unpin from Taskbar</li>
-</menu>
-
-<menu id="desktop-context-menu" class="os-context-menu" role="menu">
-  <li class="ctx-item" role="menuitem" tabindex="0" onclick="openWallpaperMenu(); document.getElementById('desktop-context-menu').style.display='none';"><i class="fas fa-image fa-fw"></i> Change Wallpaper</li>
-  <li class="ctx-separator" role="separator"></li>
-  <li class="ctx-row" role="none">
-    <button class="ctx-btn" onclick="toggleDesktopSize(true)" title="Large Icons (Hide Names)"><i class="fas fa-expand-arrows-alt"></i></button>
-    <button class="ctx-btn" onclick="toggleDesktopSize(false)" title="Default Size"><i class="fas fa-compress-arrows-alt"></i></button>
-  </li>
-  <li class="ctx-separator" role="separator"></li>
-  <li class="ctx-item" role="menuitem" tabindex="0" onclick="location.reload()"><i class="fas fa-sync fa-fw"></i> Refresh System</li>
-</menu>
-
-<div id="toast-container" aria-live="polite"></div>
-
-<!-- OOBE (out-of-box experience) -->
-<div id="oobe" aria-live="polite"><div id="obg" aria-hidden="true"><video muted loop playsinline></video><img alt=""></div><div id="ocard" class="ocard"></div><div class="ostat" id="ostat"></div></div>
-
-<script>window.OS_VERSION={version:"1.3.0",build:7};</script>
-<script src="inline-apps.js?v=5"></script>
-<script src="script.js?v=4"></script>
-<script src="sysupdate.js?v=3"></script>
-<script src="extras.js?v=3"></script>
-<script src="lockscreen.js?v=2"></script>
-<script src="winx.js?v=2"></script>
-<script src="update.js?v=6"></script>
+<body>
+<script>
+/* MythOS launcher. Updates are optional: a browser keeps running the build it already has until its owner presses
+   Install in Settings > Software update. The newest build lives in app.html (and app.js, which is the same page as a script so it also works from file://); older builds stay frozen in builds/<build>/.
+   When you ship a new build: copy the old build's core files (the FILES list) into builds/<old build>/, add that number
+   to BUILDS, raise LATEST, and put the new index in app.html. */
+(function(){
+ var LATEST=8,BUILDS=[7],FILES=['style.css','script.js','extras.js','inline-apps.js','update.js','sysupdate.js','winx.js','windope-config.js','lockscreen.js','lockscreen.css','version.json','version.js'];
+ try{
+  var s=localStorage,b=Math.max(+s.getItem('mythos_installed')||0,+s.getItem('mythos_build')||0);
+  var pin=b&&b<LATEST&&BUILDS.indexOf(b)>-1&&!/[?&]_latest=1/.test(location.search);
+  window.__B=pin?b:0;
+  document.write('<script src="'+(pin?'builds/'+b+'/index.js':'app.js?b='+LATEST)+'"><\/script>');
+ }catch(e){window.__B=0;document.write('<script src="app.js?b='+LATEST+'"><\/script>')}
+ window.__FILES=FILES;
+})();
+</script>
+<script>
+(function(){
+ var h=window.__H,b=window.__B;
+ if(!h){location.replace('app.html'+location.search+location.hash);return}
+ if(b)window.__FILES.forEach(function(f){var e=f.replace(/\./g,'\\.');h=h.replace(new RegExp('((?:src|href)=")'+e+'(?=[?"])','g'),'$1builds/'+b+'/'+f)});
+ document.open();document.write(h);document.close();
+})();
+</script>
 </body>
 </html>

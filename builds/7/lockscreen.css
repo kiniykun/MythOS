@@ -1,0 +1,64 @@
+/* MythOS lock screen. Sizes use --u (1% of the shorter screen side) so the same markup also fits the Customize preview. */
+#lock-ui::before,#lock-ui::after{display:none!important}
+.ls{box-sizing:border-box;--u:1vmin;--ink:#fff;--ff:var(--os-font,'Segoe UI Variable Display','Segoe UI','Inter',system-ui,sans-serif);--fw:300;--k:1;
+  position:absolute;inset:0;overflow:hidden;color:var(--ink);font-family:var(--ff);user-select:none;-webkit-user-select:none;cursor:default;
+  display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);padding:calc(var(--u)*9) calc(var(--u)*8) calc(var(--u)*14);text-shadow:0 calc(var(--u)*.2) calc(var(--u)*2.4) rgba(0,0,0,.35)}
+#lock-ui.ls{left:0!important;top:0!important;transform:none!important;width:100%!important;height:100%!important}
+.ls-scrim{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.28),transparent 30%,transparent 62%,rgba(0,0,0,.42)),rgba(0,0,0,var(--ls-dim,0))}
+
+.ls-block{display:flex;flex-direction:column;position:relative;z-index:2}
+.ls[data-al="left"] .ls-block{justify-self:start;align-items:flex-start;text-align:left}
+.ls[data-al="center"] .ls-block{justify-self:center;align-items:center;text-align:center}
+.ls[data-al="right"] .ls-block{justify-self:end;align-items:flex-end;text-align:right}
+.ls[data-pos="top"] .ls-block{align-self:start}
+.ls[data-pos="middle"] .ls-block{align-self:center}
+.ls[data-pos="bottom"] .ls-block{align-self:end}
+
+.ls[data-font="os"]{--ff:var(--os-font,'Segoe UI Variable Display','Segoe UI','Inter',system-ui,sans-serif);--fw:300;--k:1}
+.ls[data-font="rounded"]{--ff:'Nunito','Fredoka',system-ui,sans-serif;--fw:700;--k:.98}
+.ls[data-font="serif"]{--ff:'Playfair Display','Gelasio',Georgia,serif;--fw:400;--k:.96}
+.ls[data-font="condensed"]{--ff:'Rajdhani','Bahnschrift','Arial Narrow',sans-serif;--fw:600;--k:1.18}
+.ls[data-font="mono"]{--ff:'JetBrains Mono',ui-monospace,Consolas,monospace;--fw:400;--k:.7}
+.ls[data-font="tech"]{--ff:'Orbitron','Rajdhani',sans-serif;--fw:900;--k:.62}
+
+.ls-time{font-weight:var(--fw);line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ls-date{font-weight:500;letter-spacing:.005em}
+.ls-note{margin-top:calc(var(--u)*1.4);font-size:calc(var(--u)*1.9);opacity:.85;max-width:calc(var(--u)*46);line-height:1.4}
+
+/* classic: time and date in the middle of the top, like the Windows lock screen */
+.ls[data-style="classic"] .ls-time{font-size:calc(var(--u)*17*var(--k));letter-spacing:-.02em}
+.ls[data-style="classic"] .ls-time sup{font-size:.2em;font-weight:500;letter-spacing:0;vertical-align:top;position:relative;top:.9em;margin-left:.25em}
+.ls[data-style="classic"] .ls-date{font-size:calc(var(--u)*3.3);margin-top:calc(var(--u)*1)}
+
+/* stacked: hours over minutes, the way phones draw it */
+.ls[data-style="stacked"] .ls-date{font-size:calc(var(--u)*2.7);order:-1;margin-bottom:calc(var(--u)*1.6)}
+.ls[data-style="stacked"] .ls-time{display:flex;flex-direction:column;font-size:calc(var(--u)*21*var(--k));line-height:.86;font-weight:calc(var(--fw) + 200);letter-spacing:-.03em}
+.ls[data-style="stacked"][data-font="os"] .ls-time{font-weight:500}
+.ls[data-style="stacked"] .ls-time .m{opacity:.9}
+.ls[data-style="stacked"] .ls-time .ap{font-size:calc(var(--u)*2.2);font-weight:500;letter-spacing:0;line-height:1;margin-top:calc(var(--u)*1.4)}
+
+/* analog */
+.ls[data-style="analog"] .ls-dial{width:calc(var(--u)*30);height:calc(var(--u)*30);display:block;filter:drop-shadow(0 calc(var(--u)*.4) calc(var(--u)*1.6) rgba(0,0,0,.4))}
+.ls[data-style="analog"] .ls-date{font-size:calc(var(--u)*2.8);margin-top:calc(var(--u)*2)}
+.ls-dial .hand{transform-origin:50px 50px}
+
+/* corner details */
+.ls-av{width:calc(var(--u)*4.6);height:calc(var(--u)*4.6);border-radius:50%;display:grid;place-items:center;overflow:hidden;font-weight:600;font-size:calc(var(--u)*2.1);color:var(--onacc,#fff);background:var(--accent,#4cc2ff) center/cover}
+.ls-tray{position:absolute;right:calc(var(--u)*4);bottom:calc(var(--u)*4.4);display:flex;align-items:center;gap:calc(var(--u)*2);z-index:3;font-size:calc(var(--u)*1.7);font-weight:500}
+.ls-tray svg{width:calc(var(--u)*2.7);height:calc(var(--u)*2.7);fill:currentColor;display:block}
+.ls-tray .bt{display:flex;align-items:center;gap:calc(var(--u)*.6)}
+
+#lock-screen.active .ls-block{animation:lsin .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes lsin{from{opacity:0;transform:translateY(calc(var(--u)*1.6))}to{opacity:1;transform:none}}
+
+
+/* ===== default lock screen: clock at the top, who is signing in at the bottom, nothing else ===== */
+.ls[data-style="classic"] .ls-time{font-size:calc(var(--u)*16*var(--k));letter-spacing:-.025em}
+.ls[data-style="classic"] .ls-date{font-size:calc(var(--u)*3);margin-top:calc(var(--u)*.8);font-weight:500;opacity:.95}
+.ls-scrim{background:linear-gradient(180deg,rgba(0,0,0,.3),transparent 34%,transparent 56%,rgba(0,0,0,.5)),rgba(0,0,0,var(--ls-dim,0))}
+.ls-sign{position:absolute;left:0;right:0;bottom:calc(var(--u)*7);z-index:3;display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*1.1);pointer-events:none}
+.ls-sign .ls-av{width:calc(var(--u)*9);height:calc(var(--u)*9);font-size:calc(var(--u)*3.8);box-shadow:0 0 0 calc(var(--u)*.28) rgba(255,255,255,.85),0 calc(var(--u)*.8) calc(var(--u)*3) rgba(0,0,0,.4);text-shadow:none}
+.ls-sign .nm{font-size:calc(var(--u)*2.6);font-weight:600;margin-top:calc(var(--u)*.6)}
+.ls-sign .ls-hint{font-size:calc(var(--u)*1.7);font-weight:500;opacity:.78}
+.ls-tray{right:calc(var(--u)*4);bottom:calc(var(--u)*4)}
+@media(max-height:520px){.ls-sign .ls-av{width:calc(var(--u)*7);height:calc(var(--u)*7)}}

@@ -4,7 +4,7 @@
    (the bar follows the actual downloads), and resolves when it is finished. update.js then reloads MythOS.
    Loaded before update.js, so it only needs to be ready by the time somebody presses Install. */
 (function(){
-var CUR=window.OS_VERSION||{version:'1.3.0',build:5},KEY='mythos_build',VK='mythos_ver';
+var CUR=window.OS_VERSION||{version:'1.4.0',build:8},KEY='mythos_build',VK='mythos_ver';
 /* remember which build this browser last ran (no prompt, no screen) */
 try{localStorage.setItem(KEY,String(CUR.build));localStorage.setItem(VK,CUR.version)}catch(e){}
 

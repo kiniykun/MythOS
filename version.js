@@ -1,1 +1,1 @@
-window.OS_DISK_VERSION={version:"1.3.0",build:7,released:"2026-11-26",notes:"Animations are always on and smoother everywhere, with windows that animate closed. The Music app has a new plain layout. GTA V and the software updater fixes."};
+window.OS_DISK_VERSION={version:"1.4.0",build:8,released:"2026-11-28",notes:"MythTV is now in the MythOS Store, with its own window and icon. Fixes for app icons, and the Store now shows Update for apps that have a newer version."};
