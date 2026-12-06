@@ -1,6 +1,6 @@
 {
   "name": "@mercuryworkshop/scramjet-controller",
-  "version": "0.0.15",
+  "version": "0.1.0",
   "type": "module",
   "license": "AGPL-3.0-only",
   "main": "./dist/controller-external.mjs",
@@ -31,8 +31,11 @@
   },
   "devDependencies": {
     "@mercuryworkshop/rpc": "0.0.1",
-    "@mercuryworkshop/scramjet": "3.0.0-alpha",
+    "@mercuryworkshop/scramjet": "2.1.0",
     "@types/semver": "^7.8.0",
     "@types/serviceworker": "^0.0.197"
+  },
+  "scripts": {
+    "build": "cd ../.. && rspack build --mode production --config-name scramjet-iife --config-name scramjet-controller"
   }
 }

@@ -14,6 +14,9 @@ fs.mkdirSync(DATA, { recursive: true });
 const UF = path.join(DATA, 'users.json'), SF = path.join(DATA, 'sessions.json');
 const DAY = 864e5, SESSION_MS = 30 * DAY;
 
+/* Never let one bad request or a dropped connection take the whole server down. */
+process.on('uncaughtException', e => { console.log('Recovered from an error:', e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e); });
+process.on('unhandledRejection', e => { console.log('Recovered from a failed task:', e && e.message ? e.message : e); });
 function load(f, d) { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return d; } }
 function save(f, o) { const t = f + '.tmp'; fs.writeFileSync(t, JSON.stringify(o), { mode: 0o600 }); fs.renameSync(t, f); try { require('./persist').queue(f); } catch (e) {} }
 let users = load(UF, {}), sessions = load(SF, {});
@@ -85,7 +88,7 @@ async function telemetry(req, res, p) {
     if (!tOk(req.socket.remoteAddress || 'x')) return send(res, 429, { error: 'Slow down.' });
     let b; try { b = await body(req, 40960); } catch (e) { return send(res, 400, { error: 'Bad request.' }); }
     const a = authed(req), who = a ? a.user.email : 'anon', sid = clip(b.sid, 40), ctx = b.ctx && typeof b.ctx === 'object' ? JSON.parse(JSON.stringify(b.ctx, (k, v) => typeof v === 'string' ? v.slice(0, 120) : v)) : null;
-    const evs = (Array.isArray(b.events) ? b.events : []).slice(0, 40).map(e => ({ t: +e.t || Date.now(), who, sid, ev: clip(e.ev, 40), d: clip(JSON.stringify(e.d || {}), 500), ctx: e.ev === 'session' ? ctx : undefined }));
+    const evs = (Array.isArray(b.events) ? b.events : []).slice(0, 40).map((e, i) => ({ t: +e.t || Date.now(), who, sid, ev: clip(e.ev, 40), d: clip(JSON.stringify(e.d || {}), 500), ctx: (e.ev === 'session' || (i === 0 && ctx)) ? ctx : undefined }));
     if (evs.length) {
       try { if (fs.existsSync(TF) && fs.statSync(TF).size > 20e6) fs.renameSync(TF, TF + '.old'); fs.appendFileSync(TF, evs.map(e => JSON.stringify(e)).join('\n') + '\n', { mode: 0o600 }); } catch (e) { return send(res, 500, { error: 'Couldn’t save.' }); }
     }
@@ -199,27 +202,35 @@ async function api(req, res, p) {
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.ico': 'image/x-icon', '.mp4': 'video/mp4', '.webm': 'video/webm',
-  '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8', '.zip': 'application/zip' };
+  '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8', '.zip': 'application/zip', '.wasm': 'application/wasm' };
 function serveFile(req, res, file) {
   fs.stat(file, (e, st) => {
     if (e || !st.isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
     const h = { 'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Content-Length': st.size, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-cache' };
     if (file.startsWith(PUB)) { h['Content-Security-Policy'] = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors *; base-uri 'none'; form-action 'none'"; h['Referrer-Policy'] = 'no-referrer'; }
-    res.writeHead(200, h); if (req.method === 'HEAD') return res.end(); fs.createReadStream(file).pipe(res);
+    res.writeHead(200, h); if (req.method === 'HEAD') return res.end(); const rs = fs.createReadStream(file); rs.on('error', () => res.destroy()); res.on('close', () => rs.destroy()); rs.pipe(res);
   });
 }
-http.createServer((req, res) => {
+const guardRoute = (fn, req, res) => { try { const r = fn(req, res); if (r && typeof r.catch === 'function') r.catch(e => fail500(res, e)); } catch (e) { fail500(res, e); } };
+function fail500(res, e) { console.log('Request failed:', e && e.message ? e.message : e); try { if (!res.headersSent) { res.writeHead(500, { 'Content-Type': 'application/json' }); res.end('{"error":"Something went wrong on the server."}'); } else res.destroy(); } catch (x) {} }
+const srv = http.createServer((req, res) => {
+  req.on('error', () => {}); res.on('error', () => {});
+  const done = () => { try { handle(req, res); } catch (e) { fail500(res, e); } };
+  done();
+});
+function handle(req, res) {
   let p; try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch (e) { res.writeHead(400); return res.end(); }
   if (p.indexOf('\0') >= 0) { res.writeHead(400); return res.end(); }
-  if (p === '/sjt') return require('./proxy').sjt(req, res);   // Scramjet transport relay
-  if (p === '/px') return require('./proxy').handle(req, res);   // Drift browser proxy
-  if (p === '/ai') return require('./proxy').ai(req, res);   // Assistant (key stays on the server)
-  if (p === '/lyr') return require('./proxy').lyrics(req, res);   // more lyrics sources for Music
-  if (p === '/jam') return require('./proxy').jamendo(req, res);   // Jamendo lookups for Music
-  if (p === '/fc') return require('./proxy').frameCheck(req, res);
-  if (p === '/fav') return require('./proxy').favicon(req, res);   // real site icons for Drift shortcuts
-  if (p === '/sc' || p === '/sc/stream') return require('./soundcloud').handle(req, res, p);   // SoundCloud search + audio for Music   // can this game page be embedded?
-  if (p.startsWith('/api/')) return api(req, res, p);
+  if (p === '/sjt') return guardRoute(() => require('./proxy').sjt(req, res), req, res);   // Scramjet transport relay
+  if (p === '/px') return guardRoute(() => require('./proxy').handle(req, res), req, res);   // Drift browser proxy
+  if (p === '/ai') return guardRoute(() => require('./proxy').ai(req, res), req, res);   // Assistant (key stays on the server)
+  if (p === '/lyr') return guardRoute(() => require('./proxy').lyrics(req, res), req, res);   // more lyrics sources for Music
+  if (p === '/jam') return guardRoute(() => require('./proxy').jamendo(req, res), req, res);   // Jamendo lookups for Music
+  if (p === '/dz') return guardRoute(() => require('./proxy').deezer(req, res), req, res);   // Deezer artist photos and covers for Music
+  if (p === '/fc') return guardRoute(() => require('./proxy').frameCheck(req, res), req, res);
+  if (p === '/fav') return guardRoute(() => require('./proxy').favicon(req, res), req, res);   // real site icons for Drift shortcuts
+  if (p === '/api/crx') { if (req.method !== 'GET') { res.writeHead(405); return res.end(); } if (limited('crx:' + ip(req), 25, 6e5)) { res.writeHead(429, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Too many tries. Wait a few minutes and try again.'); } hit('crx:' + ip(req)); return guardRoute(() => require('./proxy').crx(req, res), req, res); }   // real extensions for Drift
+  if (p.startsWith('/api/')) return guardRoute(() => api(req, res, p), req, res);
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
   if (p === '/insights') { res.writeHead(301, { Location: '/insights/' }); return res.end(); }
   if (p === '/insights/') return serveFile(req, res, path.join(PUB, 'insights', 'index.html'));
@@ -228,7 +239,15 @@ http.createServer((req, res) => {
   const f = path.resolve(ROOT, rel);
   if (!f.startsWith(ROOT + path.sep)) { res.writeHead(403); return res.end(); }
   serveFile(req, res, f);
-}).listen(PORT, HOST, () => {
+}
+srv.on('upgrade', (req, socket, head) => {   // WebSockets for the Drift browser (/sjws); everything else is refused
+  let p = ''; try { p = new URL(req.url, 'http://x').pathname; } catch (e) {}
+  if (p === '/sjws') { try { require('./proxy').sjws(req, socket, head); } catch (e) { socket.destroy(); } } else socket.destroy();
+});
+srv.keepAliveTimeout = 65e3; srv.headersTimeout = 70e3; srv.requestTimeout = 0; srv.timeout = 0;
+srv.on('clientError', (e, sock) => { try { sock.end('HTTP/1.1 400 Bad Request\r\n\r\n'); } catch (x) { sock.destroy(); } });
+srv.on('error', e => { console.log('Server error:', e.message); if (e.code === 'EADDRINUSE') process.exit(1); });
+srv.listen(PORT, HOST, () => {
   console.log('MythOS server running at http://' + (HOST === '0.0.0.0' ? 'localhost' : HOST) + ':' + PORT + '/');
   console.log('MythOS:        http://localhost:' + PORT + '/');
   console.log('Accounts: Microsoft (Azure / Entra ID) sign-in. Set up your app registration first, see README.md.');

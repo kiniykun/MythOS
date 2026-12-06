@@ -1,27 +1,39 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>MythTV</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-:root{--accent:#4cc2ff;--bg:#0b0b14;--bar:#15151f;--fg:#ececec;--mut:#9b9b9b;--hov:rgba(255,255,255,.1)}
-html.light{--bg:#fff;--bar:#f3f3f6;--fg:#111;--mut:#666;--hov:rgba(0,0,0,.07)}
-*{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;background:var(--bg);color:var(--fg);font:13px "Segoe UI",system-ui,sans-serif;overflow:hidden}
-#bar{height:36px;display:flex;align-items:center;gap:4px;padding:0 8px;background:var(--bar)}
-#bar b{margin-right:auto;font-weight:600;padding-left:4px}
-button{border:0;background:none;color:var(--fg);cursor:pointer;padding:6px 10px;border-radius:6px;font:inherit}
-button:hover{background:var(--hov)}
-#f{position:absolute;top:36px;left:0;right:0;bottom:0;width:100%;height:calc(100% - 36px);border:0;background:#0b0b14}
-#msg{position:absolute;top:36px;left:0;right:0;bottom:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;text-align:center;color:var(--mut)}
-#msg button{background:var(--accent);color:#000;padding:8px 16px}
+:root{--accent:#8b6cff;--bg:#0d0a1f;--fg:#f2efff;--mut:rgba(242,239,255,.62);--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0;outline:none}
+html,body{height:100%;background:var(--bg);color:var(--fg);font:14px/1.45 var(--font);overflow:hidden}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg);opacity:0;transition:opacity .35s}
+iframe.on{opacity:1}
+.ov{position:absolute;inset:0;display:grid;place-items:center;text-align:center;background:var(--bg);transition:opacity .35s;z-index:2}
+.ov.off{opacity:0;pointer-events:none}
+.box{max-width:340px;padding:24px}
+.logo{width:64px;height:64px;margin:0 auto 18px;border-radius:15px;display:block}
+.sp{width:26px;height:26px;margin:0 auto;border-radius:50%;border:3px solid rgba(255,255,255,.14);border-top-color:var(--accent);animation:r .8s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+h1{font-size:18px;font-weight:600;margin-bottom:6px}
+p{color:var(--mut);margin-bottom:18px}
+button{font:inherit;color:#fff;background:var(--accent);border:0;border-radius:6px;height:34px;padding:0 20px;cursor:pointer}
+button:hover{filter:brightness(1.1)}button:active{opacity:.85}
+.err,.ld{display:none}.ov.e .err{display:block}.ov:not(.e) .ld{display:block}
 </style></head><body>
-<div id="bar"><b>MythTV</b><button id="rl" title="Reload">Reload</button></div>
-<iframe id="f" allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; gamepad" allowfullscreen></iframe>
-<div id="msg"><div>MythTV can’t load right now. Check your connection.</div><button id="rt">Try again</button></div>
+<iframe id="f" title="MythTV" allow="autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-write" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>
+<div class="ov" id="ov"><div class="box">
+ <img class="logo" id="lg" alt="">
+ <div class="ld"><div class="sp"></div></div>
+ <div class="err"><h1>MythTV can’t load</h1><p id="em">Check your internet connection. MythTV will retry on its own.</p></div>
+</div></div>
 <script>
-var URL_='https://kiniykun.github.io/MythTV/#/',f=document.getElementById('f'),msg=document.getElementById('msg');
-try{var SC=parent.sysConfig||{};document.documentElement.style.setProperty('--accent',SC.accent||'#4cc2ff');if(SC.theme==='light')document.documentElement.classList.add('light')}catch(e){}
-function go(){msg.style.display='none';f.style.display='block';f.src=URL_}
-document.getElementById('rl').onclick=go;document.getElementById('rt').onclick=go;
-window.addEventListener('offline',function(){f.style.display='none';msg.style.display='flex'});
-window.addEventListener('online',go);
-if(navigator.onLine===false){f.style.display='none';msg.style.display='flex'}else go();
+var URL_='https://kiniykun.github.io/fuckoff',f=document.getElementById('f'),ov=document.getElementById('ov'),t=null,done=false;
+try{var P=window.parent,C=P.sysConfig||{};document.getElementById('lg').src=new URL('Icons/mythtv.svg',P.location.href).href;if(C.accent)document.documentElement.style.setProperty('--accent',C.accent)}catch(e){document.getElementById('lg').style.display='none'}
+function fail(m){clearTimeout(t);ov.classList.add('e');ov.classList.remove('off');f.classList.remove('on');if(m)document.getElementById('em').textContent=m}
+function load(){done=false;ov.classList.remove('e','off');f.classList.remove('on');clearTimeout(t);
+ if(navigator.onLine===false){fail('You’re offline. Connect to the internet and try again.');return}
+ f.src='about:blank';setTimeout(function(){f.src=URL_},30);
+ t=setTimeout(function(){if(!done)fail('MythTV is taking too long to answer.')},20000)}
+f.addEventListener('load',function(){if(f.src==='about:blank'||!f.src)return;done=true;clearTimeout(t);f.classList.add('on');ov.classList.add('off')});
+setInterval(function(){if(ov.classList.contains('e')&&navigator.onLine!==false)load()},8000);
+window.addEventListener('online',function(){if(ov.classList.contains('e'))load()});
+load();
 </script></body></html>

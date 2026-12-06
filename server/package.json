@@ -1,7 +1,7 @@
 {
   "name": "windope-server",
   "version": "1.0.0",
-  "description": "MythOS server: Microsoft (Azure) sign-in check, Messages and usage info (SoundCloud needs npm install)",
+  "description": "MythOS server: Microsoft (Azure) sign-in check, Messages and usage info",
   "main": "server.js",
   "scripts": {
     "start": "node boot.js"
@@ -10,9 +10,5 @@
     "node": ">=18"
   },
   "license": "MIT",
-  "dependencies": {
-    "cheerio": "^1.0.0-rc.12",
-    "m3u8stream": "^0.8.6",
-    "node-fetch": "^2.7.0"
-  }
+  "dependencies": {}
 }

@@ -1,3 +1,5 @@
+/* Desktop Calendar (the day name at the top of the desktop) is set in Electroharmonix, every day of the week. Nowhere else. */
+function dateHtml(d){var e=function(x){return String(x).replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})};try{return new Intl.DateTimeFormat([],{weekday:'long',month:'long',day:'numeric'}).formatToParts(d).map(function(p){return e(p.value)}).join('')}catch(x){return e(d.toDateString())}}
 (function(){try{var q=new URLSearchParams(location.search);if(window.opener&&window.opener!==window&&q.get('state')&&(q.get('code')||q.get('error'))){window.opener.postMessage({msauth:1,code:q.get('code'),state:q.get('state'),error:q.get('error_description')||q.get('error')},location.origin);window.close()}}catch(e){}})();
 var _SYSTEM_PATHS = ["C:/Windows/System32/kernel32.dll", "/var/www/html/mythos/", "https://mythos.local/api/v1/auth"];
 var _devBuildVer = "3.0.1";
@@ -9,7 +11,9 @@ var APPS = {
     'browser': {title: 'Drift', path: 'script/Apps/Browser/index.html', icon: 'Icons/drift.png', pinned: true},
     'xbox': {title: 'Xyth', path: 'pkg:xbox', pkg: 'xbox', icon: 'Icons/xbox.png', pinned: true},
     'ai': {title: 'MythGPT', path: 'pkg:ai', pkg: 'ai', icon: 'Icons/ai.png', pinned: true},
-    'mythtv': {title: 'MythTV', path: 'pkg:mythtv', pkg: 'mythtv', icon: 'data:image/png;base64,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', pinned: true},
+    'carrot': {title: 'Minecraft Launcher', path: 'pkg:carrot', pkg: 'carrot', icon: 'Icons/carrot.png', pinned: true},
+    'roblox': {title: 'Roblox', path: 'pkg:roblox', pkg: 'roblox', icon: 'Icons/roblox.png', pinned: true},
+    'mythtv': {title: 'MythTV', path: 'pkg:mythtv', pkg: 'mythtv', icon: 'Icons/mythtv.svg', pinned: true},
     'store': {title: 'MythOS Store', path: 'script/Apps/Store/index.html', icon: 'Icons/store.svg', pinned: true},
     'messages': {title: 'Messages', path: 'script/Apps/Messages/index.html', icon: 'Icons/messages.png', pinned: true},
     'youtube': {title: 'YouTube', path: 'script/Apps/YouTube/index.html', icon: 'Icons/youtube.svg', pinned: true},
@@ -34,8 +38,12 @@ window.MythosApps=(function(){
  function fsApp(id,add){try{var K='win_fs_v1',r=JSON.parse(localStorage.getItem(K));if(!r||r.t!=='d'||!r.c||!r.c.Apps)return;var d=r.c.Apps;
   Object.keys(d.c).forEach(function(n){if(d.c[n]&&d.c[n].k==='app'&&d.c[n].app===id)delete d.c[n]});
   if(add){var a=BUILTIN_APPS[id];d.c[a.title||id]={t:'f',k:'app',app:id,size:2097152,m:Date.now()}}localStorage.setItem(K,JSON.stringify(r))}catch(e){}}
- function slot(){for(var n=0;n<200;n++){var x=24+(n%6)*100,y=24+(Math.floor(n/6)+2)*110;if(!desktopLayout.some(function(i){return Math.abs((i.x||0)-x)<60&&Math.abs((i.y||0)-y)<60}))return{x:x,y:y}}return{x:24,y:24}}
+ /* next free desktop cell, using the same grid as gridFix(): fills each column from the top down, then moves one column right (Recycle Bin owns the top-left cell) */
+ function slot(){var W=100,H=110,X0=14,Y0=14,rows=Math.max(1,Math.floor((window.innerHeight-62-Y0)/H)),used={'0,0':1};
+  desktopLayout.forEach(function(i){var c=Math.max(0,Math.round(((i.x||0)-X0)/W)),r=Math.max(0,Math.min(rows-1,Math.round(((i.y||0)-Y0)/H)));used[c+','+r]=1});
+  for(var c=0;c<60;c++)for(var r=0;r<rows;r++)if(!used[c+','+r])return{x:X0+c*W,y:Y0+r*H};return{x:X0,y:Y0}}
  return{
+  slot:slot,
   known:function(id){return !!BUILTIN_APPS[id]},
   has:function(id){return !!APPS[id]},
   list:function(){return list.slice()},
@@ -59,7 +67,7 @@ window.MythosPkg=(function(){
   remove:function(id){ready[id]=null;try{var a=BUILTIN_APPS[id];if(a)delete _INLINE_APPS[a.path];if(window._PKG)delete _PKG[id];if(window._PKGS)delete _PKGS[id]}catch(e){}return tx('readwrite',function(o){return o.delete(id)}).catch(function(){})}
  };return P})();
 /* Store app versions: bump an app's number here when its files change. Installed copies below that number show "Update" in the Store. */
-var APP_VER={ai:'1.1.0',xbox:'1.4.2',mythtv:'1.0.1'};
+var APP_VER={ai:'1.1.0',xbox:'1.4.7',mythtv:'1.0.1',carrot:'1.0.2',roblox:'1.0.0'};
 function _vc(a,b){a=String(a).split('.');b=String(b).split('.');for(var i=0;i<3;i++){var x=+a[i]||0,y=+b[i]||0;if(x!==y)return x<y?-1:1}return 0}
 function _vget(){try{return JSON.parse(localStorage.getItem('app_ver_v1')||'{}')}catch(e){return{}}}
 function _vset(id,v){try{var m=_vget();m[id]=v;localStorage.setItem('app_ver_v1',JSON.stringify(m))}catch(e){}}
@@ -90,26 +98,16 @@ function syncPins() {
 
 var wallpaperRegistry = {
     "Bloom": {id: "Bloom", name: "Bloom", url: "bloom", locked: false, cat: "Nature"},
-    "SunbeamGrove": {id: "SunbeamGrove", name: "Sunbeam Grove", url: "Videos/SunbeamGrove.mp4", locked: false, cat: "Minecraft", loop: true},
-    "RainyMushrooms": {id: "RainyMushrooms", name: "Rainy Mushrooms", url: "Videos/RainyMushrooms.mp4", locked: false, cat: "Minecraft", loop: true},
-    "GoldenFields": {id: "GoldenFields", name: "Golden Fields", url: "Videos/GoldenFields.mp4", locked: false, cat: "Minecraft", loop: true},
-    "TorchCave": {id: "TorchCave", name: "Torchlit Cave", url: "Videos/TorchCave.mp4", locked: false, cat: "Minecraft", loop: true},
-    "CherrySunrise": {id: "CherrySunrise", name: "Cherry Sunrise", url: "Videos/CherrySunrise.mp4", locked: false, cat: "Minecraft", loop: true},
-    "RainyGraveyard": {id: "RainyGraveyard", name: "Rainy Graveyard", url: "Videos/RainyGraveyard.mp4", locked: false, cat: "Minecraft", loop: true},
-    "NeonCollage": {id: "NeonCollage", name: "Neon Collage", url: "Videos/NeonCollage.mp4", locked: false, cat: "Anime", loop: true},
-    "BreadRun": {id: "BreadRun", name: "Bread Run", url: "Videos/BreadRun.mp4", locked: false, cat: "Anime", loop: true},
-    "BlushingPink": {id: "BlushingPink", name: "Blushing Pink", url: "Videos/BlushingPink.mp4", locked: false, cat: "Anime", loop: true},
-    "PetalLake": {id: "PetalLake", name: "Petal Lake", url: "Videos/PetalLake.mp4", locked: false, cat: "Nature", loop: true},
+    "NeonCollage": {id: "NeonCollage", name: "Neon Maple Collage", url: "Videos/NeonCollage.mp4", locked: false, cat: "Anime", loop: true},
     "SakuraSky": {id: "SakuraSky", name: "Sakura Sky", url: "Videos/SakuraSky.mp4", locked: false, cat: "Nature", loop: true},
-    "CyanPlaylist": {id: "CyanPlaylist", name: "Cyan Playlist", url: "Videos/CyanPlaylist.mp4", locked: false, cat: "Anime", loop: true},
-    "CrimsonStare": {id: "CrimsonStare", name: "Crimson Stare", url: "Videos/CrimsonStare.jpg", locked: false, cat: "Anime", loop: false},
-    "MonoLotus": {id: "MonoLotus", name: "Monochrome Lotus", url: "Videos/MonoLotus.mp4", locked: false, cat: "Nature", loop: true},
-    "SeasideGaze": {id: "SeasideGaze", name: "Seaside Gaze", url: "Videos/SeasideGaze.mp4", locked: false, cat: "Anime", loop: true},
     "RiversideDusk": {id: "RiversideDusk", name: "Riverside Dusk", url: "Videos/RiversideDusk.mp4", locked: false, cat: "Anime", loop: true},
-    "JuiceSketch": {id: "JuiceSketch", name: "Juice Sketch", url: "Videos/JuiceSketch.mp4", locked: false, cat: "Dark", loop: true},
-    "SnowyStreetlamp": {id: "SnowyStreetlamp", name: "Snowy Streetlamp", url: "Videos/SnowyStreetlamp.mp4", locked: false, cat: "Nature", loop: true},
+    "JuiceSketch": {id: "JuiceSketch", name: "Omori – Juice Sketch", url: "Videos/JuiceSketch.mp4", locked: false, cat: "Dark", loop: true},
     "MonoSakura": {id: "MonoSakura", name: "Monochrome Sakura", url: "Videos/MonoSakura.mp4", locked: false, cat: "Nature", loop: true},
-    "NightMetro": {id: "NightMetro", name: "Night Metro", url: "Videos/NightMetro.mp4", locked: false, cat: "Dark", loop: true},
+    "GreekSkull": {id: "GreekSkull", name: "Greek Skull", url: "Wallpapers/greek-skull.jpg", locked: false, cat: "Dark"},
+    "BlackWave": {id: "BlackWave", name: "Black Wave", url: "Wallpapers/black-wave.jpg", locked: false, cat: "Dark"},
+    "ChainsawMan": {id: "ChainsawMan", name: "Chainsaw Man", url: "Videos/ChainsawMan.mp4", locked: false, cat: "Anime", loop: true},
+    "BlossomGarden": {id: "BlossomGarden", name: "Blossom Garden", url: "Videos/BlossomGarden.mp4", locked: false, cat: "Nature", loop: true},
+    "MistyForest": {id: "MistyForest", name: "Misty Forest", url: "Videos/MistyForest.mp4", locked: false, cat: "Nature", loop: true},
 };
 
 var sysConfig = JSON.parse(localStorage.getItem('cine_sys_config')) || {};
@@ -121,6 +119,7 @@ if(sysConfig.redirectConfirm === undefined) sysConfig.redirectConfirm = false;
 if(!sysConfig.panicKey) sysConfig.panicKey = '`';
 if(!sysConfig.homeWallpaper) sysConfig.homeWallpaper = 'Bloom';
 if(!sysConfig.lockWallpaper) sysConfig.lockWallpaper = 'Bloom';
+(function(){var gone=['BlushingPink', 'BreadRun', 'CrimsonStare', 'CyanPlaylist', 'SunbeamGrove', 'RainyMushrooms', 'GoldenFields', 'TorchCave', 'CherrySunrise', 'RainyGraveyard', 'SnowyStreetlamp', 'MonoLotus', 'NightMetro', 'PetalLake', 'SeasideGaze'];['homeWallpaper','lockWallpaper'].forEach(function(k){if(gone.indexOf(sysConfig[k])>-1)sysConfig[k]='Bloom'})})();
 window.BOOT_ICONS=[
     {id:'gem',name:'Gem',src:'Icons/boot-anim.gif'},
     {id:'spider',name:'Spider',src:'Icons/boot/spider.gif'},
@@ -250,7 +249,7 @@ document.addEventListener("DOMContentLoaded", function() {
 
 function renderUI() {
     let dock = document.getElementById('dock-container');
-    let dHTML = '<div class="dock-item dock-start" title="Start" onclick="toggleStartMenu()"><img src="Icons/gem.png" alt="Start"></div><div class="dock-item" title="Search" onclick="toggleStartMenu();setTimeout(function(){var i=document.getElementById(\'start-search-input\');if(i)i.focus()},120)"><img src="Icons/search.svg" alt="Search"></div><div class="dock-item" title="All apps" onclick="toggleAppDrawer()"><img src="Icons/apps.svg" alt="All apps"></div><div class="dock-sep"></div>';
+    let dHTML = '<div class="dock-item dock-start" title="Start" onclick="toggleStartMenu()"><img src="Icons/gem.png" alt="Start"></div><div class="dock-item dock-search" id="dock-search" title="Search"><div class="ds-btn" role="button" tabindex="0" aria-label="Search"><img src="Icons/search.svg" alt="Search"></div><div class="ds-pill"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><input type="text" id="ds-input" placeholder="Search" autocomplete="off" spellcheck="false" aria-label="Search apps and files"></div></div><div class="dock-item" title="All apps" onclick="toggleAppDrawer()"><img src="Icons/apps.svg" alt="All apps"></div><div class="dock-sep"></div>';
     
     let pGrid = document.getElementById('pinned-grid');
     let pHTML = '';
@@ -487,7 +486,11 @@ function updateClock() {
     let hDay = document.getElementById('lbl-day');
     
     if(lDay && !lDay.querySelector('img')) lDay.innerText = dName;
+    if(hDay){ /* Desktop Calendar: Electroharmonix every day, locked */
+        hDay.classList.add('desktop-calendar'); hDay.classList.remove('kana','myth-day'); hDay.setAttribute('aria-label','Desktop Calendar');
+        hDay.style.setProperty('font-family',"'Electroharmonix','Segoe UI',system-ui,sans-serif",'important'); }
     if(hDay && !hDay.querySelector('img')) hDay.innerText = dName;
+    let hTim = document.getElementById('lbl-time'); if(hTim) hTim.textContent = hrs + ':' + min;
     if(lDat) lDat.innerText = dNum + ' ' + mArr[n.getMonth()] + ', ' + yr + '.';
     if(lTim) lTim.innerText = hrs + ':' + min + ampm;
 }
@@ -1237,11 +1240,11 @@ t.src='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.o
 (function(){
 var DOCK=52, MINW=340, MINH=240;
 var geo={}; try{geo=JSON.parse(localStorage.getItem('cine_wm2'))||{}}catch(e){}
-var SIZES={cine:[1180,720],term:[980,640],files:[920,660],web:[1100,700],settings:[980,680],explorer:[1000,640],store:[1180,740],messages:[980,640]};
+var SIZES={cine:[1180,720],term:[980,640],files:[920,660],web:[1100,700],settings:[980,680],explorer:[1000,640],store:[1180,740],messages:[980,640],xbox:[1180,720],roblox:[1180,740],mythtv:[1180,740],carrot:[1180,740],youtube:[1100,700],music:[980,660],browser:[1180,740],ai:[980,700],customize:[900,640]};
 function save(){try{localStorage.setItem('cine_wm2',JSON.stringify(geo))}catch(e){}}
 function WA(){var d=document.getElementById('dock-container'),dh=d&&d.offsetHeight;if(!dh||dh>90)dh=48;if(document.documentElement.classList.contains('tb-auto'))dh=0;if(document.documentElement.getAttribute('data-tbstyle')==='mac')dh=0;return {w:window.innerWidth,h:window.innerHeight-Math.round(dh)}}
 function get(id){return document.getElementById('win-'+id)}
-function wins(){return Array.prototype.slice.call(document.querySelectorAll('.window.os-win'))}
+function wins(){return Array.prototype.slice.call(document.querySelectorAll('.window.os-win:not(.closing)'))}
 function box(w){return {x:w.offsetLeft,y:w.offsetTop,w:w.offsetWidth,h:w.offsetHeight}}
 function put(w,b,animate){
   if(animate){w.classList.add('anim');clearTimeout(w._at);w._at=setTimeout(function(){w.classList.remove('anim')},300)}
@@ -1297,7 +1300,7 @@ endImmersiveMode=function(){
 var _min=minimizeWindow;
 minimizeWindow=function(id){var w=get(id);if(w)w.classList.remove('focused');_min(id);refreshDock()};
 var _close=closeWindow;
-closeWindow=function(id){var w=get(id);if(w){remember(w,id);w.style.transform='scale(.92)';w.style.opacity='0';setTimeout(function(){_close(id);refreshDock()},160);if(activeWindowId===id)activeWindowId=null}};
+closeWindow=function(id){var w=get(id);if(!w)return;remember(w,id);w.id='closing-'+id;w.classList.add('closing');w.classList.remove('focused','active');Array.prototype.forEach.call(w.querySelectorAll('[id]'),function(e){e.id='closing-'+e.id});setTimeout(function(){w.remove();refreshDock()},230);if(activeWindowId===id)activeWindowId=null;endImmersiveMode();refreshDock()};
 
 function decorate(w,id){
   var dat=APPS[id]||{title:id,icon:''};
@@ -1315,7 +1318,7 @@ function decorate(w,id){
   w.addEventListener('pointerdown',function(){if(!w.classList.contains('focused'))focus(id)},true);
   var g=geo[id];
   put(w,g?clamp(Object.assign({},g)):initial(id));
-  if((g&&g.max)||document.documentElement.getAttribute('data-tbstyle')==='mac'){maximize(w,id,true);w.classList.remove('anim')}
+  w.classList.remove('anim');/* apps open in a box; the maximize button still goes full screen */
   syncMax(w);
 }
 var _open=openWindow;
@@ -1488,7 +1491,7 @@ function appInfoDialog(id){var a=APPS[id];if(!a)return;
     $('aix').onclick=function(){o.remove()};o.onclick=function(e){if(e.target===o)o.remove()};
     $('aio').onclick=function(){o.remove();run?toggleApp(id):openWindow(id)};
     $('aip').onclick=function(){a.pinned=!pin;syncPins();renderUI();draw()};
-    $('aid').onclick=function(){if(desk)return;var n=desktopLayout.length;desktopLayout.push({id:id,x:24+(n%6)*100,y:24+Math.floor(n/6)*110});saveDesktop();draw()};
+    $('aid').onclick=function(){if(desk)return;var sl=window.MythosApps&&MythosApps.slot?MythosApps.slot():{x:14,y:124};desktopLayout.push({id:id,x:sl.x,y:sl.y});saveDesktop();draw()};
     var u=$('aiu');if(u)u.onclick=function(){o.remove();if(!a.user){uninstallAnyApp(id);return}OSDlg.confirm('Uninstall “'+a.title+'”? The app and its data will be removed from this PC.',function(){AppHost.uninstall(id).then(function(){renderUI();loadDesktop()})},'Uninstall')};
     var rq=$('aiq');if(rq)rq.onclick=function(){try{localStorage.removeItem('app_q_'+id)}catch(e){}q=null;draw()};
     fill()}
@@ -1504,7 +1507,7 @@ function appMenu(x,y,id,src){
   if(running){items.push(item('min','Minimize',function(){minimizeWindow(id)}));items.push(item('x','Close window',function(){closeWindow(id)}))}
   items.push(sep());
   items.push(item('pin',pin?'Unpin from taskbar':'Pin to taskbar',function(){a.pinned=!pin;syncPins();renderUI()}));
-  items.push(item('desk',desk?'Already on desktop':'Add to desktop',function(){if(desk)return;var n=desktopLayout.length;desktopLayout.push({id:id,x:24+(n%6)*100,y:24+Math.floor(n/6)*110});saveDesktop()},null,desk?' dis':''));
+  items.push(item('desk',desk?'Already on desktop':'Add to desktop',function(){if(desk)return;var sl=window.MythosApps&&MythosApps.slot?MythosApps.slot():{x:14,y:124};desktopLayout.push({id:id,x:sl.x,y:sl.y});saveDesktop()},null,desk?' dis':''));
   if(src&&src.kind==='desktop'){var it=desktopLayout[src.idx];
     items.push(sep());
     items.push(item('edit','Rename',function(){OSDlg.prompt('Enter new name:',it.customName||a.title,function(nm){if(nm!==null){it.customName=nm.trim()||a.title;saveDesktop()}})}));
@@ -1590,6 +1593,7 @@ function setLogos(){
   var d=names[new Date().getDay()];if(d===last)return;last=d;['lock-day-large','lbl-day'].forEach(function(i){var e=document.getElementById(i);if(e)e.innerHTML=''});
   ['lock-day-large','lbl-day'].forEach(function(id){var el=document.getElementById(id);if(!el)return;
     var im=new Image();im.className='day-logo';im.alt=d.toUpperCase();
+    if(id==='lbl-day'){el.textContent=d.toUpperCase();return}
     im.onload=function(){el.innerHTML='';el.appendChild(im)};im.src='Videos/Day-'+d+'.png';
     im.onerror=function(){el.textContent=d.toUpperCase()};});
 }
@@ -1624,7 +1628,7 @@ tick();setInterval(tick,1000);
 // calendar
 var calM=new Date();
 function drawCal(){var n=new Date(),y=calM.getFullYear(),m=calM.getMonth();
- $('cal-big').textContent=n.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});$('cal-sub').textContent=n.toLocaleDateString([], {weekday:'long',month:'long',day:'numeric'});
+ $('cal-big').textContent=n.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});$('cal-sub').innerHTML=dateHtml(n);
  $('cal-title').textContent=calM.toLocaleDateString([], {month:'long',year:'numeric'});
  var g='';['Su','Mo','Tu','We','Th','Fr','Sa'].forEach(function(d){g+='<i class="dow">'+d+'</i>'});
  var first=new Date(y,m,1).getDay(),dim=new Date(y,m+1,0).getDate(),prev=new Date(y,m,0).getDate();
@@ -1668,7 +1672,7 @@ wp.addEventListener('click',function(e){e.stopPropagation()});
 var _cf=window.closeFlyouts;window.closeFlyouts=function(){_cf();wp.classList.remove('open')};
 document.addEventListener('click',function(){wp.classList.remove('open')});
 function wtick(){var n=new Date(),h=n.getHours();$('wd-greet').textContent=h<5?'Still up?':h<12?'Good morning':h<18?'Good afternoon':'Good evening';
- $('wd-time').textContent=n.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});$('wd-date').textContent=n.toLocaleDateString([], {weekday:'long',month:'long',day:'numeric'})}
+ $('wd-time').textContent=n.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});$('wd-date').innerHTML=dateHtml(n)}
 wtick();setInterval(wtick,1000);
 // focus timer
 var total=25*60,left=total,run=null;
@@ -1785,7 +1789,7 @@ PAGES.push({r:function(c,next){
   function show(){$('omM').classList.toggle('on',mode==='ms');$('omL').classList.toggle('on',mode==='local');$('opL').style.display=mode==='local'?'':'none';$('opM').style.display=mode==='ms'?'':'none';$('oerr').textContent=''}
   $('omM').onclick=function(){mode='ms';show()};$('omL').onclick=function(){mode='local';show();i.focus()};
   function prev(){var p=$('oprev');p.style.backgroundImage=st.avatarImg?'url('+st.avatarImg+')':'';p.classList.toggle('has',!!st.avatarImg);$('orem').style.display=st.avatarImg?'':'none'}prev();
-  $('oupl').onclick=function(){$('oaf').click()};
+  $('oupl').onclick=function(){oobePick('image',function(d){st.avatarImg=d;prev();$('oerr').textContent=''})};
   $('oaf').onchange=function(){var f=this.files[0];this.value='';if(!f)return;resizeAvatar(f).then(function(d){st.avatarImg=d;prev();$('oerr').textContent=''},function(e){$('oerr').textContent=e.message})};
   $('orem').onclick=function(){st.avatarImg='';prev()};
   var ci=$('omcid');ci.value=sysConfig.msClientId||window.WINDOPE_MS_CLIENT_ID||'';
@@ -1799,9 +1803,9 @@ PAGES.push({r:function(c,next){
     var v=i.value.trim();if(!v){$('oerr').textContent='Enter an account name.';return}if(/[\\\/\[\]:;|=,+*?<>"@]/.test(v)){$('oerr').textContent='The name can’t contain special characters.';return}st.ms=null;st.user=v;next()}
   show();$('oyes').onclick=nx;i.onkeydown=function(e){if(e.key==='Enter')nx()}}});
 PAGES.push({r:function(c,next){
-  c.innerHTML=pg('globe','Appearance','Choose light or dark and an accent colour.','<div class="ovibe" id="ovibe"><button data-t="dark" class="'+(st.theme==='dark'?'on':'')+'"><i class="vd"></i>Dark</button><button data-t="light" class="'+(st.theme==='light'?'on':'')+'"><i class="vl"></i>Light</button></div><div class="oacc" id="oacc">'+ACCENTS.map(function(a){return '<button data-c="'+a+'" style="background:'+a+'" class="'+(a===st.accent?'on':'')+'"></button>'}).join('')+'<label class="opick" title="Any colour"><input type="color" id="ocol" value="'+(st.accent||'#000000')+'"></label></div>','<button class="ac" id="oyes">Next</button>');
+  c.innerHTML=pg('globe','Appearance','Choose light or dark and an accent colour.','<div class="olab">Theme</div><div class="ovibe" id="ovibe"><button data-t="dark" class="'+(st.theme==='dark'?'on':'')+'"><i class="vd"></i>Dark</button><button data-t="light" class="'+(st.theme==='light'?'on':'')+'"><i class="vl"></i>Light</button></div><div class="olab">Accent colour</div><div class="oacc" id="oacc">'+ACCENTS.map(function(a){return '<button data-c="'+a+'" style="background:'+a+'" class="'+(a===st.accent?'on':'')+'"></button>'}).join('')+'<label class="opick" title="Any colour"><input type="color" id="ocol" value="'+(st.accent||'#000000')+'"></label></div>','<button class="ac" id="oyes">Next</button>');
   pick($('ovibe'),'t',function(v){st.theme=v;updateSysSetting('theme',v);applyTheme()});
-  function acc(v){st.accent=v;updateSysSetting('accent',v);var o=$('oobe'),m=/^#([0-9a-f]{6})$/i.exec(v),l=m?parseInt(m[1].slice(0,2),16)*.299+parseInt(m[1].slice(2,4),16)*.587+parseInt(m[1].slice(4),16)*.114:0;o.style.setProperty('--oacc',v);o.style.setProperty('--o-onacc',l>150?'#000':'#fff');document.documentElement.style.setProperty('--oacc',v);document.documentElement.style.setProperty('--o-onacc',l>150?'#000':'#fff')}
+  function acc(v){st.accent=v;updateSysSetting('accent',v);var o=$('oobe'),m=/^#([0-9a-f]{6})$/i.exec(v),l=m?parseInt(m[1].slice(0,2),16)*.299+parseInt(m[1].slice(2,4),16)*.587+parseInt(m[1].slice(4),16)*.114:0;o.style.setProperty('--oacc',v);o.style.setProperty('--o-onacc',l>150?'#000':'#fff');var dk=l<45;o.style.setProperty('--obtn',dk?'#f2f3f5':v);o.style.setProperty('--o-onbtn',dk?'#0b0c0e':(l>150?'#000':'#fff'));document.documentElement.style.setProperty('--oacc',v);document.documentElement.style.setProperty('--o-onacc',l>150?'#000':'#fff')}
   if(!st.accent)acc('#000000');else acc(st.accent);
   pick($('oacc'),'c',acc);$('ocol').oninput=function(){acc(this.value);[].forEach.call($('oacc').querySelectorAll('button'),function(k){k.classList.remove('on')})};
   $('oyes').onclick=next}});
@@ -1809,36 +1813,52 @@ PAGES.push({r:function(c,next){
   c.innerHTML=pg('kb','Font','Used for text across the system. You can add your own.','<div class="ofonts" id="ofonts">'+fontList().map(function(n){return '<button data-f="'+n+'" class="'+(st.font===n?'on':'')+'" style="font-family:'+fontStack(n).replace(/"/g,'&quot;')+'!important"><b>'+n+'</b><span>The quick brown fox jumps over 123</span></button>'}).join('')+'</div><div class="oaddf"><button id="ofile">Upload font file</button><input id="ogf" placeholder="Google Font name" spellcheck="false"><button id="ogo">Add</button><input type="file" id="ofin" accept=".ttf,.otf,.woff,.woff2" hidden></div><div class="oerr" id="oerr"></div>','<button class="ac" id="oyes">Next</button>');
   pick($('ofonts'),'f',function(v){st.font=v;updateSysSetting('font',v)});
   function done(n){st.font=sysConfig.font;show()}
-  $('ofile').onclick=function(){$('ofin').click()};
+  $('ofile').onclick=function(){oobePick('font',function(f){addFontFile(f).then(done,function(e){$('oerr').textContent=e.message||'Couldn’t add that font.'})})};
   $('ofin').onchange=function(){var f=this.files[0];if(f)addFontFile(f).then(done,function(e){$('oerr').textContent=e.message||'Couldn’t add that font.'})};
   function g(){addGoogleFont($('ogf').value).then(done,function(e){$('oerr').textContent=e.message})}
   $('ogo').onclick=g;$('ogf').onkeydown=function(e){if(e.key==='Enter')g()};
   $('oyes').onclick=next}});
 PAGES.push({r:function(c,next){
   var ks=Object.keys(wallpaperRegistry).filter(function(k){return !wallpaperRegistry[k].locked});
-  c.innerHTML=pg('pc','Wallpaper','You can change this later in Settings.','<div class="owps" id="owps">'+ks.map(function(k){var d=wallpaperRegistry[k],img=/\.(png|jpe?g)$/i.test(d.url),bl=d.url==='bloom',bg=bl?'Wallpapers/bloom-'+(st.theme==='light'?'light':'dark')+'.jpg':(img?d.url:'');return '<button data-w="'+k+'" class="'+(st.wp===k?'on':'')+'"><i style="'+(bg?'background-image:url('+bg+')':'')+'">'+(bg?'':'<video muted preload="metadata" src="'+d.url+'#t=0.1"></video>')+'</i>'+d.name+'</button>'}).join('')+'</div>','<button class="ac" id="oyes">Next</button>');
+  c.innerHTML=pg('pc','Wallpaper','You can change this later in Settings.','<div class="owps" id="owps">'+ks.map(function(k){var d=wallpaperRegistry[k],img=/\.(png|jpe?g)$/i.test(d.url),bl=d.url==='bloom',bg=bl?'Wallpapers/bloom-'+(st.theme==='light'?'light':'dark')+'.jpg':(img?d.url:'');return '<button data-w="'+k+'" class="'+(st.wp===k?'on':'')+'"><i style="'+(bg?'background-image:url('+bg+')':'')+'">'+(bg?'':'<video muted preload="metadata" src="'+d.url+'#t=0.1"></video>')+'</i><span>'+d.name+'</span></button>'}).join('')+'</div>','<button class="ac" id="oyes">Next</button>');
   pick($('owps'),'w',function(v){st.wp=v;window.wpMode='both';setWallpaper(v,false,true);$('oobe').classList.add('wpbg');obg(v)});$('oyes').onclick=next}});
 PAGES.push({r:function(c,next){
   function sw(id,label,on){return '<label class="otog"><span>'+label+'</span><input type="checkbox" id="'+id+'"'+(on?' checked':'')+'><i></i></label>'}
   var ts=sysConfig.tbStyle||'win11';
-  c.innerHTML=pg('pc','Taskbar','Pick how the taskbar looks. You can change it later in Settings.','<div class="ocor" id="otbs"><button data-k="win11" class="'+(ts==='win11'?'on':'')+'">Windows 11</button><button data-k="mac" class="'+(ts==='mac'?'on':'')+'">macOS</button></div>'+sw('otba','Hide the taskbar until I move to the bottom',!!sysConfig.tbAuto),'<button class="ac" id="oyes">Next</button>');
+  c.innerHTML=pg('pc','Taskbar','Pick how the taskbar looks. You can change it later in Settings.','<div class="ocor" id="otbs"><button data-k="win11" class="'+(ts==='win11'?'on':'')+'"><i class="tbp tw"><b class="tpi"><img src="Icons/gem.png" alt=""><img src="Icons/search.svg" alt=""><img src="Icons/explorer.svg" alt=""><img src="Icons/settings.png" alt=""><img src="Icons/drift.png" alt=""><img src="Icons/store.svg" alt=""></b><u class="tpc">20:36<br>12/5/2026</u></i>Windows 11</button><button data-k="mac" class="'+(ts==='mac'?'on':'')+'"><i class="tbp tm"><b class="tpi"><img src="Icons/gem.png" alt=""><s></s><img src="Icons/explorer.svg" alt=""><img src="Icons/settings.png" alt=""><img src="Icons/drift.png" alt=""><img src="Icons/store.svg" alt=""></b><u class="tpc">20:36<br>12/5/2026</u></i>macOS</button></div><div class="olab">Behaviour</div>'+sw('otba','Hide the taskbar until I move to the bottom',!!sysConfig.tbAuto),'<button class="ac" id="oyes">Next</button>');
   pick($('otbs'),'k',function(v){st.tbStyle=v;updateSysSetting('tbStyle',v)});
   $('otba').onchange=function(){updateSysSetting('tbAuto',this.checked)};
   $('oyes').onclick=next}});
 PAGES.push({r:function(c,next){
   function sw(id,label,on){return '<label class="otog"><span>'+label+'</span><input type="checkbox" id="'+id+'"'+(on?' checked':'')+'><i></i></label>'}
-  c.innerHTML=pg('upd','More options','Window corners, taskbar and clock. All of these are in Settings too.','<div class="olab">Window corners</div><div class="ocor" id="ocor">'+CORNERS.map(function(x){return '<button data-k="'+x[1]+'" class="'+(st.corners===x[1]?'on':'')+'"><i class="c-'+x[1]+'"></i>'+x[0]+'</button>'}).join('')+'</div>'+sw('oglass','Transparent taskbar',st.glass)+sw('o24','24-hour clock',st.clock24),'<button class="ac" id="oyes">Finish</button>');
+  c.innerHTML=pg('upd','More options','Window corners, taskbar and clock. All of these are in Settings too.','<div class="olab">Window corners</div><div class="ocor" id="ocor">'+CORNERS.map(function(x){return '<button data-k="'+x[1]+'" class="'+(st.corners===x[1]?'on':'')+'"><i class="c-'+x[1]+'"></i>'+x[0]+'</button>'}).join('')+'</div><div class="olab">Taskbar and clock</div>'+sw('oglass','Transparent taskbar',st.glass)+sw('o24','24-hour clock',st.clock24),'<button class="ac" id="oyes">Finish</button>');
   pick($('ocor'),'k',function(v){st.corners=v;updateSysSetting('corners',v)});
   $('oglass').onchange=function(){st.glass=this.checked;updateSysSetting('noGlass',!this.checked)};
   $('o24').onchange=function(){st.clock24=this.checked;updateSysSetting('clock24',this.checked)};
   $('oyes').onclick=next}});
 ILL.priv=(function(){return '<svg viewBox="0 0 280 230"><defs><linearGradient id="og1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f6df0"/><stop offset="1" stop-color="#1f5fd6"/></linearGradient><linearGradient id="og2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34c3b7"/><stop offset="1" stop-color="#1a9fa0"/></linearGradient><filter id="osh2" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#1c3b6b" flood-opacity=".18"/></filter></defs><path d="M118 76h138a7 7 0 0 1 7 7v92a7 7 0 0 1-7 7h-56l-20 22v-22h-62a7 7 0 0 1-7-7V83a7 7 0 0 1 7-7z" fill="url(#og2)" filter="url(#osh2)"/><rect x="62" y="16" width="160" height="118" rx="9" fill="#fff" filter="url(#osh2)"/><g fill="#e3eded"><rect x="74" y="28" width="38" height="38" rx="4"/><rect x="122" y="28" width="38" height="38" rx="4"/><rect x="170" y="28" width="38" height="38" rx="4"/></g><g fill="none" stroke="#2cb3a8" stroke-width="2.2" stroke-linecap="round"><path d="M93 57s-9-7.5-9-14.5a9 9 0 0 1 18 0c0 7-9 14.5-9 14.5z" fill="#3cc3b8" stroke="none"/><circle cx="93" cy="42.5" r="3.4" fill="#fff" stroke="none"/><circle cx="141" cy="47" r="10"/><path d="M134 49a7 7 0 0 1 14 0M137 53a4 4 0 0 1 8 0M137 44a4.5 4.5 0 0 1 9 0" stroke-width="1.8"/><rect x="180" y="45" width="16" height="12" rx="2" fill="#3cc3b8" stroke="none"/><path d="M184 45v-3a4 4 0 0 1 8 0v3" stroke-width="2.2"/></g><g stroke="#d8dee6" stroke-width="3" stroke-linecap="round"><path d="M100 98v20M108 92v32M116 100v16M124 90v36M132 98v20M140 94v28M148 100v16M156 90v36M164 98v20M172 94v28M180 100v16M188 96v24M196 100v16"/></g><path d="M60 112l42 14v30c0 24-19 40-42 50-23-10-42-26-42-50v-30z" fill="url(#og1)" filter="url(#osh2)"/><path d="M42 158l13 13 24-26" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'})();
 var STAT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" stroke-linecap="round"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="4.5" r="1.6"/><path d="M5 8.5c4.5 1.2 9.5 1.2 14 0M12 9v5M12 14l-3.5 6M12 14l3.5 6"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>';
+var CHEV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+function frame(c){
+  var rt=c.querySelector('.rt');if(!rt)return;
+  var h1=rt.querySelector('h1'),ds=rt.querySelector('.ds'),bt=rt.querySelector('.bt');
+  var top=document.createElement('div');top.className='otop';if(h1)top.appendChild(h1);if(ds)top.appendChild(ds);
+  var body=document.createElement('div');body.className='obody';
+  [].slice.call(rt.childNodes).forEach(function(n){if(n!==bt&&n!==top&&n!==h1&&n!==ds)body.appendChild(n)});
+  rt.innerHTML='';rt.appendChild(top);rt.appendChild(body);if(bt)rt.appendChild(bt);
+  var hd=document.createElement('div');hd.className='ohd';
+  var bk=document.createElement('button');bk.className='oback';bk.title='Back';bk.setAttribute('aria-label','Back');bk.innerHTML=CHEV;
+  if(idx>0)bk.onclick=function(){idx--;show()};else bk.disabled=true;
+  var sp=document.createElement('div');sp.className='ostep';
+  sp.innerHTML='<span>Step '+(idx+1)+' of '+PAGES.length+'</span><div class="obar">'+PAGES.map(function(_,i){return '<i class="'+(i<idx?'dn':i===idx?'cur':'')+'"></i>'}).join('')+'</div>';
+  hd.appendChild(bk);hd.appendChild(sp);c.insertBefore(hd,c.firstChild);
+  var f=body.querySelector('input.oin');if(f&&!f.value&&idx>0&&document.activeElement===document.body){}
+}
 var idx=0;
 function show(){
   var c=$('ocard'),p=PAGES[idx];c.className='ocard';c.onclick=null;c.style.animation='none';void c.offsetWidth;c.style.animation='';
   p.r.call(p,c,function(){idx++;if(idx>=PAGES.length)finish();else show()});
-  if(idx>0){var bk=document.createElement('button');bk.className='oback';bk.title='Back';bk.textContent='‹';bk.onclick=function(){idx--;show()};c.appendChild(bk)}
+  frame(c);
 }
 function confetti(n){
   var cv=document.createElement('canvas');cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:99999;pointer-events:none';cv.width=innerWidth;cv.height=innerHeight;document.body.appendChild(cv);
@@ -1850,6 +1870,12 @@ function obg(k){var d=wallpaperRegistry[k];if(!d)return;var b=$('obg'),v=b.query
     if(isImg){v.pause();v.style.display='none';im.style.display='block';im.src=bl?'Wallpapers/bloom-dark.jpg':u}
     else{im.style.display='none';v.style.display='block';v.src=u;v.loop=true;v.load();v.play().catch(function(){})}
     b.style.opacity=1},220)}
+/* setup: choose files from the built-in Files app (not the device's own picker) */
+function oobePick(kind,cb){var o=$('oobe'),wl=document.getElementById('windows-layer'),old=wl?wl.style.cssText:'',fin=false;
+  function end(){if(fin)return;fin=true;clearInterval(iv);o.classList.remove('picking');if(wl)wl.style.cssText=old}
+  o.classList.add('picking');if(wl){wl.style.position='fixed';wl.style.inset='0';wl.style.zIndex='100000';wl.style.display='block';wl.style.opacity='1';wl.style.visibility='visible'}
+  var t0=Date.now(),iv=setInterval(function(){if(Date.now()-t0>1500&&!window._pickCb)end()},300);
+  try{pickImageFromFiles(function(r){end();cb(r)},kind)}catch(e){end()}}
 function finishText(){
   var c=$('ocard');c.className='ocard fin';c.style.animation='none';
   c.innerHTML='<div class="finwrap"><div class="fintxt">Hi, '+(st.user||'Player 1')+'</div><div class="ospin big"></div><div class="fintxt" style="font-size:18px;opacity:.7">Getting things ready</div></div>';
@@ -1866,16 +1892,21 @@ function enter(){
   var o=$('oobe');o.classList.add('unblur');
   var _bv=document.getElementById('bg-video'),_ov=$('obg').querySelector('video');
   try{if(_bv&&_bv.style.display!=='none'){if(_ov&&_ov.currentTime)_bv.currentTime=_ov.currentTime;_bv.play().catch(function(){})}}catch(e){}
-  setTimeout(function(){o.classList.add('out')},1500);
+  var root=document.documentElement;
+  /* bring the desktop in underneath while the setup screen fades, so there is never a blank gap */
   setTimeout(function(){
-    o.style.display='none';
+    isDesktopActive=true;applyTheme();applyLook();updateClock();
+    root.classList.add('os-arrive');
     var bv=document.getElementById('bg-video');
-    isDesktopActive=true;applyTheme();applyLook();
     if(bv&&bv.style.display!=='none'&&!sysConfig.optBg)bv.play().catch(function(){});
-    updateClock();
+  },900);
+  setTimeout(function(){o.classList.add('out')},1100);
+  setTimeout(function(){o.style.display='none'},2200);
+  setTimeout(function(){
+    root.classList.remove('os-arrive');
     try{showNotification('Welcome, '+st.user,'You can change your settings any time in Settings.')}catch(e){}
     welcomeShown=true;
-  },2300);
+  },3200);
 }
 /* OOBE backdrop: the animated GIF, played as-is */
 function bgfx(){
@@ -2517,8 +2548,8 @@ window.uninstallAnyApp=function(id){
  },'Uninstall')};
 
 /* =====================  PICK A PICTURE FROM THE FILES APP  ===================== */
-window.pickImageFromFiles=function(cb){
- var was=!!document.getElementById('win-explorer');window._pickCb=cb;window._pickOpened=!was;
+window.pickImageFromFiles=function(cb,kind){
+ window._pickKind=kind||'image';var was=!!document.getElementById('win-explorer');window._pickCb=cb;window._pickOpened=!was;
  openWindow('explorer');
  var tries=0;(function arm(){var f=document.getElementById('frame-explorer'),w=f&&f.contentWindow;if(w&&w.Explorer&&w.Explorer.setPick){w.Explorer.setPick(true);return}if(++tries<40)setTimeout(arm,100)})()};
 
@@ -2550,4 +2581,50 @@ window.MOTION_CSS=':root{--e1:cubic-bezier(.22,1,.36,1);--e2:cubic-bezier(.34,1.
   document.addEventListener('load',function(e){if(e.target&&e.target.tagName==='IFRAME')put(e.target)},true);
   try{new MutationObserver(function(ms){ms.forEach(function(m){[].forEach.call(m.addedNodes,function(n){if(n.tagName==='IFRAME')setTimeout(function(){put(n)},50)})})}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
   [].forEach.call(document.querySelectorAll('iframe'),put);
+})();
+
+
+/* =====================  NEW WINDOWS ALWAYS OPEN IN FRONT  ===================== */
+(function(){
+var prev=window.openWindow,last=null;
+window.openWindow=function(id){
+  last=id;var r=prev.apply(this,arguments);
+  function front(){
+    if(last!==id)return;
+    try{
+      var w=document.getElementById('win-'+id);if(!w)return;
+      w.classList.remove('minimized');w.classList.add('active');
+      if(window.wmFocus)wmFocus(id);else w.style.zIndex=++highestZ;
+      var f=document.getElementById('frame-'+id);if(f&&f.contentWindow)f.contentWindow.focus()
+    }catch(e){}
+  }
+  front();[50,200,500,1000].forEach(function(t){setTimeout(front,t)});
+  try{Promise.resolve(r).then(function(){front();setTimeout(front,60)})}catch(e){}
+  return r;
+};
+})();
+
+
+/* =====================  GREEK SKULL DESKTOP LAYOUT  ===================== */
+/* With the Greek Skull wallpaper the desktop shows a small clock and the weekday (Electroharmonix) in the top-left corner. */
+(function(){
+
+  /* the Recycle Bin (and This PC) sit a little lower while a layout puts the clock in the top-left corner */
+  function nudgeIcons(){
+    var on=document.body.classList.contains('wp-skull')||document.body.classList.contains('wp-cman'),POS={};
+    try{POS=JSON.parse(localStorage.getItem('cine_dico_pos'))||{}}catch(e){}
+    var di=document.getElementById('desk-icons'); if(!di) return;
+    [].forEach.call(di.querySelectorAll('.d-ico'),function(el,i){
+      var k=el.id||el.dataset.place||el.dataset.app; if(POS[k]) return; /* icons the user moved stay where they put them */
+      el.style.top=(14+i*104+(on?44:0))+'px';
+    });
+  }
+  var _at=window.applyTheme;
+  window.applyTheme=function(){ if(_at)_at.apply(this,arguments); document.body.classList.toggle('wp-skull', sysConfig.homeWallpaper==='GreekSkull'); document.body.classList.toggle('wp-cman', sysConfig.homeWallpaper==='ChainsawMan'); nudgeIcons(); };
+  /* both wallpapers are already dark art, so they stay the same in light mode unless the user turns that on */
+  var o=sysConfig.wpNoAdapt||{}, ch=false;
+  ['GreekSkull','BlackWave','ChainsawMan'].forEach(function(k){ if(o[k]===undefined){ o[k]=true; ch=true; } });
+  if(ch){ try{ updateSysSetting('wpNoAdapt',o); }catch(e){ sysConfig.wpNoAdapt=o; } }
+  window.applyTheme();
+  updateClock();
 })();

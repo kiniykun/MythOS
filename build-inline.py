@@ -18,6 +18,5 @@ def pack(pid):
 pack('xbox')
 pack('ai')
 pack('mythtv')
-
-# Launcher pages: index.html loads the page of the right build as a script, so it also works from file://
-open('app.js','w',encoding='utf8').write('window.__H='+json.dumps(open('app.html',encoding='utf8').read())+';')
+pack('roblox')
+pack('carrot')

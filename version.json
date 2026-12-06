@@ -1,6 +1,6 @@
 {
-  "version": "1.4.0",
-  "build": 8,
-  "released": "2026-11-28",
-  "notes": "MythTV is now in the MythOS Store, with its own window and icon. Fixes for app icons, and the Store now shows Update for apps that have a newer version."
+  "version": "1.4.15",
+  "build": 23,
+  "released": "2026-12-05",
+  "notes": "YouTube: Cobalt, then Chocolatemoo, then YouTube as last try. Removed Teto, Miku, Minecraft and blurry wallpapers."
 }

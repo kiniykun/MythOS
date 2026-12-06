@@ -77,5 +77,12 @@ Usage info (`/insights`) is stored in a temporary file and resets on restart on 
 - **New MythOS version:** raise `build` and `version` in `update.js`, `version.json` and the small script at the top of `index.html`. People who open the new copy see the "MythOS needs to be updated" screen once, then the OS reboots to the lock screen. Put the list of what's new in `CUR.notes` if you want it to differ from the default.
 - **Store app changed (Xyth, MythGPT):** raise that app's number in `APP_VER` in `script.js`. Anyone who has it installed gets a notification and an Update button in the Store, with no uninstalling needed. Their games, chats and settings stay.
 
-## SoundCloud in Music
-The Dockerfile runs `npm install` for you, so Render needs nothing extra. On your PC, `start-server.sh` does it the first time; on Windows run `npm install` inside `server` once before `start-server.bat`.
+## Drift browser: Scramjet, WebSockets and the private-address guard
+- Drift ships Scramjet core 2.1.0 (`@mercuryworkshop/scramjet` 2.1.0-2) with controller 0.1.0. The controller refuses to start unless the two versions match, so always update `scramjet/` and `controller/` together.
+- Drift uses Scramjet in the browser (service worker `/sw.js`). The server only makes the network requests: `/sjt` for pages and files, `/sjws` for WebSockets. If Scramjet can't start (blocked service worker, engine file failed to load) Drift falls back to the basic `/px` proxy instead of showing a crash page.
+- `/sjt`, `/sjws`, `/px`, `/fc` and `/fav` refuse private and local addresses (127.x, 10.x, 192.168.x, 169.254.x, localhost, `*.internal` and so on), including when they are written as IP numbers. Set `PX_ALLOW_PRIVATE=1` only for local testing.
+- WebSockets need a host that passes HTTP upgrades through (Render, Replit and a plain Node run all do; some CDNs and free reverse proxies don't).
+
+## Music: Deezer
+- Music uses Deezer's free public API (no key) for artist photos, artist pages and missing cover art. Deezer sends no CORS headers, so the server relays it at `/dz` (only `api.deezer.com`, cached for an hour). Without the server, Music falls back to JSONP, so it still works on static hosting.
+- Deezer only gives 30 second clips. Playing a song from an artist page finds the full song in the music service and keeps Deezer's cover and artist photo on it; if no full song is found it plays the 30 second clip.

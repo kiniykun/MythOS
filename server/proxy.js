@@ -1,19 +1,37 @@
 // Drift web proxy: no dependencies. Fetches a page on the server, strips frame-blocking headers,
 // rewrites links so everything keeps flowing through /px, and patches fetch/XHR/forms in the page.
 // Works for most normal sites. Heavy single-page apps (Google, YouTube, logins) may still fail.
-const http = require('http'), https = require('https'), dns = require('dns'), net = require('net'), zlib = require('zlib');
+const http = require('http'), https = require('https'), dns = require('dns'), net = require('net'), zlib = require('zlib'), crypto = require('crypto');
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 const MAX_BODY = 40 * 1024 * 1024, MAX_REQ = 5 * 1024 * 1024;
 
 function isPrivate(ip) {
+  ip = String(ip || '').replace(/^\[|\]$/g, '').split('%')[0];
   if (net.isIPv4(ip)) {
-    const [a, b] = ip.split('.').map(Number);
-    return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
+    const [a, b, c] = ip.split('.').map(Number);
+    return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) ||
+      (a === 100 && b >= 64 && b <= 127) || (a === 192 && b === 0 && c === 0) || (a === 198 && (b === 18 || b === 19)) || a >= 224;
   }
   const s = ip.toLowerCase();
-  if (s.startsWith('::ffff:')) return isPrivate(s.slice(7));
-  return s === '::1' || s === '::' || s.startsWith('fc') || s.startsWith('fd') || s.startsWith('fe8') || s.startsWith('fe9') || s.startsWith('fea') || s.startsWith('feb');
+  if (s.startsWith('::ffff:')) {                       // IPv4-mapped: dotted (::ffff:127.0.0.1) or hex (::ffff:7f00:1)
+    const t = s.slice(7);
+    if (net.isIPv4(t)) return isPrivate(t);
+    const m = /^([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(t);
+    if (m) { const x = parseInt(m[1], 16), y = parseInt(m[2], 16); return isPrivate([x >> 8, x & 255, y >> 8, y & 255].join('.')); }
+    return true;
+  }
+  return s === '::1' || s === '::' || s.startsWith('fc') || s.startsWith('fd') || s.startsWith('fe8') || s.startsWith('fe9') || s.startsWith('fea') || s.startsWith('feb') || s.startsWith('64:ff9b:');
+}
+// Node never calls `lookup` for IP-literal hosts (127.0.0.1, 2130706433, [::1] ...), so those must be checked up front.
+// (new URL() already turns decimal/octal/hex IPv4 spellings into dotted form.)
+function blockedUrl(u) {
+  if (process.env.PX_ALLOW_PRIVATE) return false;
+  try {
+    const h = (u instanceof URL ? u : new URL(u)).hostname.replace(/^\[|\]$/g, '');
+    if (net.isIP(h)) return isPrivate(h);
+    return h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.internal') || h.endsWith('.local');
+  } catch (e) { return true; }
 }
 // refuse to connect to private / local addresses (so the proxy can't be used to reach your own network)
 function safeLookup(host, opts, cb) {
@@ -91,6 +109,7 @@ function handle(req, res) {
     target = new URL(q.searchParams.get('u') || '');
     if (!/^https?:$/.test(target.protocol)) throw 0;
   } catch (e) { return fail(res, 400, 'That address isn’t valid.'); }
+  if (blockedUrl(target)) return fail(res, 502, 'That address isn’t allowed.');
 
   // only pages served by this same site may use the proxy (keeps it from being an open proxy for everyone)
   const ref = req.headers.referer || '';
@@ -167,6 +186,7 @@ function sjt(req, res) {
       meta = JSON.parse(all.subarray(4, 4 + n).toString('utf8')); body = all.subarray(4 + n);
       var target = new URL(meta.u); if (!/^https?:$/.test(target.protocol)) throw 0;
     } catch (e) { return fail(400, 'Bad request'); }
+    if (blockedUrl(target)) return fail(502, 'That address isn’t allowed.');
     const method = String(meta.m || 'GET').toUpperCase();
     const h = { 'accept-encoding': 'gzip, deflate, br' };
     for (const [k, v] of (meta.h || [])) { const l = String(k).toLowerCase(); if (!SJ_DROP.has(l)) h[l] = h[l] ? h[l] + ', ' + v : String(v); }
@@ -190,6 +210,7 @@ function sjt(req, res) {
         else if (enc === 'br') out = r.pipe(zlib.createBrotliDecompress());
         else if (enc === 'deflate') out = r.pipe(zlib.createInflate());
       } catch (e) {}
+      r.on('error', () => res.end());
       out.on('error', () => res.end());
       out.pipe(res);
     });
@@ -201,12 +222,66 @@ function sjt(req, res) {
   });
 }
 
+
+/* ---- WebSocket relay (/sjws) ----
+   Scramjet makes the page's WebSocket in the browser, then asks its transport to connect. The browser opens ws(s)://this-server/sjws?u=<real ws url>&h=<base64url JSON [[name,value]]>
+   (only User-Agent, Origin and Cookie are used). We open the real socket and, once both handshakes are done, copy bytes both ways without touching the frames:
+   frames from the browser are masked and frames from the site are not, which is exactly what each side expects, so no re-framing is needed.
+   permessage-deflate is never offered upstream, so every frame stays plain. */
+let wsOpen = 0;
+function sjws(req, socket, head) {
+  const bad = (code, msg) => { try { socket.end('HTTP/1.1 ' + code + ' ' + msg + '\r\nConnection: close\r\nContent-Length: 0\r\n\r\n'); } catch (e) { socket.destroy(); } };
+  socket.on('error', () => {});
+  let okRef = false; try { okRef = new URL(req.headers.origin || '').host === req.headers.host; } catch (e) {}
+  if (!okRef) return bad(403, 'Forbidden');
+  const key = String(req.headers['sec-websocket-key'] || '');
+  if (String(req.headers.upgrade || '').toLowerCase() !== 'websocket' || !key) return bad(400, 'Bad Request');
+  let target, extra = [];
+  try {
+    const q = new URL(req.url, 'http://x').searchParams;
+    target = new URL(q.get('u') || '');
+    if (!/^(wss?|https?):$/.test(target.protocol)) throw 0;
+    try { const j = JSON.parse(Buffer.from(String(q.get('h') || 'W10').replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8')); if (Array.isArray(j)) extra = j; } catch (e) {}
+  } catch (e) { return bad(400, 'Bad Request'); }
+  const secure = /^(wss|https):$/.test(target.protocol), plain = new URL(target.href.replace(/^wss?:/i, m => m.toLowerCase() === 'wss:' ? 'https:' : 'http:'));
+  if (blockedUrl(plain)) return bad(502, 'Bad Gateway');
+  if (wsOpen >= 300) return bad(503, 'Service Unavailable');
+  const h = { Connection: 'Upgrade', Upgrade: 'websocket', 'Sec-WebSocket-Version': '13', 'Sec-WebSocket-Key': crypto.randomBytes(16).toString('base64'), 'User-Agent': UA, Origin: plain.origin };
+  for (const [k, v] of extra) {
+    const l = String(k).toLowerCase(), val = String(v).replace(/[\r\n]/g, '').slice(0, 8000);
+    if (l === 'user-agent') h['User-Agent'] = val; else if (l === 'origin') h.Origin = val; else if (l === 'cookie' && val) h.Cookie = val;
+  }
+  if (req.headers['sec-websocket-protocol']) h['Sec-WebSocket-Protocol'] = String(req.headers['sec-websocket-protocol']).replace(/[\r\n]/g, '');
+  wsOpen++; let counted = true;
+  const release = () => { if (counted) { counted = false; wsOpen--; } };
+  socket.on('close', release);
+  const up = (secure ? https : http).request(plain, { headers: h, lookup: safeLookup, timeout: 20000 });
+  socket.on('close', () => up.destroy());
+  up.on('upgrade', (ures, usock, uhead) => {
+    up.setTimeout(0); usock.setTimeout(0); socket.setTimeout(0); usock.setNoDelay(true); socket.setNoDelay(true);
+    usock.on('error', () => socket.destroy()); usock.on('close', () => socket.destroy());
+    const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+    let out = 'HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n';
+    const sp = ures.headers['sec-websocket-protocol']; if (sp) out += 'Sec-WebSocket-Protocol: ' + String(sp).replace(/[\r\n]/g, '') + '\r\n';
+    socket.write(out + '\r\n');
+    if (uhead && uhead.length) socket.write(uhead);
+    if (head && head.length) usock.write(head);
+    usock.pipe(socket); socket.pipe(usock);
+    socket.on('close', () => usock.destroy());
+  });
+  up.on('response', r => { r.resume(); bad(502, 'Bad Gateway'); });   // the site refused to switch protocols
+  up.on('timeout', () => up.destroy(new Error('timeout')));
+  up.on('error', () => bad(502, 'Bad Gateway'));
+  up.end();
+}
+
 // /fc?u=<url>  tells the Xbox app whether a game's page may be shown inside another page.
 function frameCheck(req, res) {
   let u; try { u = new URL(new URL(req.url, 'http://x').searchParams.get('u')); if (!/^https?:$/.test(u.protocol)) throw 0; } catch (e) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end('{"embed":true}'); }
   let left = 4, done = false;
   const out = o => { if (done) return; done = true; res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); };
   const hop = target => {
+    if (!/^https?:$/.test(target.protocol) || blockedUrl(target)) return out({ embed: true });
     const lib = target.protocol === 'https:' ? https : http;
     const r = lib.request(target, { method: 'GET', lookup: safeLookup, timeout: 5000, headers: { 'User-Agent': UA, Accept: 'text/html,*/*' } }, resp => {
       const h = resp.headers; resp.destroy();
@@ -229,6 +304,21 @@ function jamendo(req, res) {
   if (u.protocol !== 'https:' || u.hostname !== 'api.jamendo.com' || !u.pathname.startsWith('/v3.0/')) { res.writeHead(400); return res.end('{}'); }
   https.get(u, { headers: { 'User-Agent': 'MythOS' }, timeout: 9000 }, r => {
     res.writeHead(r.statusCode || 502, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); r.pipe(res);
+  }).on('error', () => { res.writeHead(502); res.end('{}'); }).on('timeout', function () { this.destroy(); });
+}
+
+/* Deezer lookups for the Music app (artist photos, covers, top songs). Deezer sends no CORS headers, so the server asks on the browser's behalf. */
+const _dz = new Map();
+function deezer(req, res) {
+  let u; try { u = new URL(new URL(req.url, 'http://x').searchParams.get('u')); } catch (e) { res.writeHead(400); return res.end('{}'); }
+  if (u.protocol !== 'https:' || u.hostname !== 'api.deezer.com') { res.writeHead(400); return res.end('{}'); }
+  const H = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'private, max-age=600' };
+  const hit = _dz.get(u.href); if (hit && hit.t > Date.now()) { res.writeHead(200, H); return res.end(hit.b); }
+  https.get(u, { headers: { 'User-Agent': 'MythOS' }, timeout: 9000 }, r => {
+    const c = []; let n = 0;
+    r.on('data', d => { n += d.length; if (n > 2e6) return r.destroy(); c.push(d); });
+    r.on('end', () => { const b = Buffer.concat(c); if (r.statusCode === 200) { if (_dz.size > 400) _dz.delete(_dz.keys().next().value); _dz.set(u.href, { t: Date.now() + 36e5, b }); } res.writeHead(r.statusCode || 502, H); res.end(b); });
+    r.on('error', () => { if (!res.headersSent) res.writeHead(502); res.end('{}'); });
   }).on('error', () => { res.writeHead(502); res.end('{}'); }).on('timeout', function () { this.destroy(); });
 }
 
@@ -326,7 +416,7 @@ async function lyrics(req, res) {
 const FAVMEM = new Map();
 function getImg(u, hop, cb) {
   let target; try { target = new URL(u); } catch (e) { return cb(null); }
-  if (!/^https?:$/.test(target.protocol)) return cb(null);
+  if (!/^https?:$/.test(target.protocol) || blockedUrl(target)) return cb(null);
   const lib = target.protocol === 'https:' ? https : http;
   const req = lib.get(target, { lookup: safeLookup, timeout: 6000, headers: { 'User-Agent': 'Mozilla/5.0 (compatible; DriftIcons/1.0)', Accept: 'image/avif,image/webp,image/png,image/svg+xml,image/*,*/*;q=0.8' } }, r => {
     if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location && hop < 3) { r.resume(); return getImg(new URL(r.headers.location, target).href, hop + 1, cb); }
@@ -354,4 +444,28 @@ function favicon(req, res) {
   })(0);
 }
 
-module.exports = { sjt, handle, frameCheck, jamendo, ai, lyrics, favicon };
+/* Chrome Web Store: hands Drift the real .crx of an extension by its 32-letter ID (Drift unpacks and runs it in the browser). */
+const CRX_HOSTS = /(^|\.)(google\.com|googleusercontent\.com|gvt1\.com|gvt2\.com|googleapis\.com)$/;
+function crx(req, res) {
+  const fail = (code, msg) => { if (!res.headersSent) { res.writeHead(code, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(msg); } };
+  let id = ''; try { id = (new URL(req.url, 'http://x').searchParams.get('id') || '').toLowerCase(); } catch (e) {}
+  if (!/^[a-p]{32}$/.test(id)) return fail(400, 'That isn’t a valid Chrome Web Store extension ID.');
+  const first = 'https://clients2.google.com/service/update2/crx?response=redirect&os=win&arch=x64&os_arch=x86_64&nacl_arch=x86-64&prod=chromecrx&prodchannel=stable&prodversion=130.0.6723.92&lang=en-US&acceptformat=crx3&x=' + encodeURIComponent('id=' + id + '&installsource=ondemand&uc');
+  (function get(u, hop) {
+    let t; try { t = new URL(u); } catch (e) { return fail(502, 'The Chrome Web Store sent a bad address.'); }
+    if (t.protocol !== 'https:' || !CRX_HOSTS.test(t.hostname) || hop > 5) return fail(502, 'The Chrome Web Store sent an address that isn’t allowed.');
+    const up = https.get(t, { headers: { 'User-Agent': UA, 'Accept': '*/*' }, timeout: 20000 }, r => {
+      if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location) { r.resume(); return get(new URL(r.headers.location, t).href, hop + 1); }
+      if (r.statusCode === 204 || r.statusCode === 404) { r.resume(); return fail(404, 'The Chrome Web Store has no extension with that ID (or it isn’t available to download).'); }
+      if (r.statusCode !== 200) { r.resume(); return fail(502, 'The Chrome Web Store answered with an error (' + r.statusCode + ').'); }
+      const parts = []; let n = 0;
+      r.on('data', c => { n += c.length; if (n > MAX_BODY) { r.destroy(); fail(413, 'That extension is too large.'); } else parts.push(c); });
+      r.on('end', () => { if (res.writableEnded || res.headersSent) return; const b = Buffer.concat(parts); if (b.length < 16) return fail(404, 'The Chrome Web Store didn’t send a download for that ID.'); res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': b.length, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(b); });
+      r.on('error', () => fail(502, 'The download was interrupted.'));
+    });
+    up.on('timeout', () => { up.destroy(); fail(504, 'The Chrome Web Store took too long to answer.'); });
+    up.on('error', () => fail(502, 'Couldn’t reach the Chrome Web Store.'));
+  })(first, 0);
+}
+
+module.exports = { sjt, sjws, handle, frameCheck, jamendo, deezer, ai, lyrics, favicon, crx };

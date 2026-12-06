@@ -98,7 +98,7 @@ window.showTab=show;[].forEach.call(document.querySelectorAll('.tabs button'),fu
 function mode(){return P.wpMode||'both'}
 function curKey(){return mode()==='lock'?cfg.lockWallpaper:cfg.homeWallpaper}
 function media(d,full){var u=d.url;if(u==='bloom')return'<div class="bl" style="background-image:url(Wallpapers/bloom-'+(document.documentElement.classList.contains('light')?'light':'dark')+'.jpg)"></div>';var img=/\.(png|jpe?g|gif|webp)$/i.test(u)||(P.wpKinds&&P.wpKinds[u]==='img');return img?'<img alt="" loading="lazy" src="'+esc(u)+'">':'<video muted playsinline preload="metadata" '+(full?'autoplay loop':'')+' src="'+esc(u)+'#t=0.1"></video>'}
-var CAT='All',CATS=['All','Minecraft','Anime','Nature','Dark','Games','Yours'];
+var CAT='All',CATS=['All','Anime','Nature','Dark','Games','Yours'];
 function catOf(d){return d.custom?'Yours':(d.cat||'Nature')}
 function base(){return Object.keys(P.wallpaperRegistry).filter(function(k){var d=P.wallpaperRegistry[k];return !d.locked||P.unlockedWallpapers.indexOf(d.id)>-1})}
 function list(){var q=$('q').value.trim().toLowerCase();return base().filter(function(k){var d=P.wallpaperRegistry[k];return(CAT==='All'||catOf(d)===CAT)&&(!q||d.name.toLowerCase().indexOf(q)>-1)})}

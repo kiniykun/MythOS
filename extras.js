@@ -12,7 +12,7 @@ setInterval(function(){apply();[].forEach.call(document.querySelectorAll('iframe
 /* setup screen option */
 new MutationObserver(function(){var c=document.getElementById('ocor');if(!c||document.getElementById('ocur'))return;
 var l=document.createElement('label');l.className='otog';l.innerHTML='<span>MythOS cursor</span><input type="checkbox" id="ocur"'+(on()?' checked':'')+'><i></i>';
-c.parentNode.insertBefore(l,c.nextSibling);l.querySelector('input').onchange=function(){updateSysSetting('cursorOff',!this.checked)}}).observe(document.documentElement,{childList:true,subtree:true});
+var r=c.nextSibling;if(r&&r.classList&&r.classList.contains('olab'))r=r.nextSibling;c.parentNode.insertBefore(l,r);l.querySelector('input').onchange=function(){updateSysSetting('cursorOff',!this.checked)}}).observe(document.documentElement,{childList:true,subtree:true});
 })();
 
 /* built-in dialogs (replace browser alert/confirm/prompt) */
@@ -75,7 +75,8 @@ function menusOpen(){return !!document.querySelector('#start-menu.open,#app-draw
 function over(){var d=document.getElementById('dock-container'),t=document.getElementById('tray');return (d&&d.matches(':hover'))||(t&&t.matches(':hover'))||(hot&&hot.matches(':hover'))}
 function show(){clearTimeout(hide);root.classList.remove('tb-hide')}
 function later(){clearTimeout(hide);hide=setTimeout(function(){if(!root.classList.contains('tb-auto'))return;if(over()||menusOpen()){later();return}root.classList.add('tb-hide')},450)}
-function want(){if(window.sysConfig&&sysConfig.tbAuto)return true;/* macOS style: a maximized window tucks the dock away until the pointer returns to the bottom */return root.getAttribute('data-tbstyle')==='mac'&&!!document.querySelector('.window.os-win.max:not(.minimized)')}
+function inApp(){return !!document.querySelector('.window.os-win:not(.minimized):not(.closing)')}
+function want(){if(window.sysConfig&&sysConfig.tbAuto)return inApp();/* auto-hide only kicks in once an app is open; the desktop keeps its taskbar *//* macOS style: a maximized window tucks the dock away until the pointer returns to the bottom */return root.getAttribute('data-tbstyle')==='mac'&&!!document.querySelector('.window.os-win.max:not(.minimized)')}
 window.applyTaskbar=function(){var on=want();root.classList.toggle('tb-auto',on);
  if(on){root.classList.add('tb-hide')}else{root.classList.remove('tb-hide')}
  if(window.mythosFitWindows)mythosFitWindows()};
@@ -156,3 +157,94 @@ if(N.mediaDevices&&N.mediaDevices.enumerateDevices&&N.mediaDevices.addEventListe
 (function(){function tellUpdates(){try{if(!window.MythosApps||!MythosApps.updatable)return;var u=MythosApps.updatable();u.forEach(function(id,i){setTimeout(function(){try{showNotification('Update needed',(APPS[id]&&APPS[id].title||id)+' needs to be updated. Open the MythOS Store, then Updates, and press Update.')}catch(e){}},i*1800)})}catch(e){}}
 window.OSTellAppUpdates=tellUpdates;
 var w=window.__osUpd||Promise.resolve();w.then(function(){setTimeout(tellUpdates,9000)})})();
+
+
+/* =====================  TASKBAR SEARCH  =====================
+   The search icon on the Windows taskbar swaps for a pill. Typing lists the closest app (or file) first in a panel above the bar. */
+(function(){
+var $=function(i){return document.getElementById(i)};
+var ALIAS={explorer:'file manager explorer folders documents',settings:'preferences control panel options personalize',browser:'web internet chrome browser drift',music:'songs audio player playlist',xbox:'games gaming controller',ai:'assistant chat gpt ask',mythtv:'tv movies series shows watch',carrot:'minecraft blocks sandbox game craft dylan client',roblox:'games game blocks obby play',store:'apps download install shop',messages:'chat text sms friends',youtube:'videos watch',customize:'themes accent wallpaper'};
+var panel=document.createElement('div');panel.id='tb-search-panel';panel.setAttribute('role','listbox');document.body.appendChild(panel);
+var idx=null,items=[],sel=0;
+function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function lev(a,b){var m=a.length,n=b.length,d=[],i,j;for(i=0;i<=m;i++){d[i]=[i]}for(j=1;j<=n;j++)d[0][j]=j;for(i=1;i<=m;i++)for(j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n]}
+function tokScore(t,name){
+  if(name===t)return 100;if(name.indexOf(t)===0)return 90;
+  var words=name.split(/[\s._\-\/()]+/),i;
+  for(i=0;i<words.length;i++)if(words[i].indexOf(t)===0)return 75;
+  if(name.indexOf(t)>-1)return 60;
+  if(t.length>=3){for(i=0;i<words.length;i++){var w=words[i].slice(0,t.length+1);var dd=lev(t,words[i].slice(0,t.length));var lim=t.length>=6?2:1;if(dd<=lim&&words[i].length>=t.length-1)return 48-dd*10;if(w&&lev(t,w)<=lim)return 40-lim*5}}
+  if(t.length>=2){var p=0;for(i=0;i<name.length&&p<t.length;i++)if(name[i]===t[p])p++;if(p===t.length)return 25}
+  return 0}
+function score(q,name,extra){
+  var toks=q.split(/\s+/).filter(Boolean),n=name.toLowerCase(),tot=0,i;
+  for(i=0;i<toks.length;i++){var s=tokScore(toks[i],n);if(!s&&extra)s=tokScore(toks[i],extra)*.6;if(!s)return 0;tot+=s}
+  tot/=toks.length;if(n.indexOf(q)===0)tot+=6;return tot-Math.min(8,n.length*.08)}
+/* files live in the Files app's saved tree */
+function buildIndex(){
+  var out=[],n=0;
+  try{var root=JSON.parse(localStorage.getItem('win_fs_v1'));
+   (function walk(node,path){if(!node||!node.c)return;Object.keys(node.c).forEach(function(k){if(++n>6000)return;var ch=node.c[k];if(!ch)return;if(!path.length&&k==='Recycle Bin')return;
+     if(ch.t==='d'){out.push({type:'folder',name:k,path:path.concat(k),loc:path.join(' › ')});walk(ch,path.concat(k))}
+     else if(ch.k!=='app'){out.push({type:'file',name:k,kind:ch.k,path:path,loc:path.join(' › ')})}})})(root,[])}catch(e){}
+  return out}
+function appList(){var a=[];try{Object.keys(APPS).forEach(function(id){var p=APPS[id];if(p.hidden)return;a.push({type:'app',id:id,name:p.title||id,icon:p.icon,extra:ALIAS[id]||''})})}catch(e){}return a}
+var FOLDER='<svg viewBox="0 0 32 32"><path d="M2.5 7.5A2.5 2.5 0 0 1 5 5h7l3 3h12a2.5 2.5 0 0 1 2.5 2.5V24a2.5 2.5 0 0 1-2.5 2.5H5A2.5 2.5 0 0 1 2.5 24z" fill="#f0b429"/><path d="M2.5 12.5A2.5 2.5 0 0 1 5 10h22a2.5 2.5 0 0 1 2.5 2.5V24a2.5 2.5 0 0 1-2.5 2.5H5A2.5 2.5 0 0 1 2.5 24z" fill="#ffd45e"/></svg>';
+function fileIcon(kind,nm){var col='#8a9bb5',g='<path d="M9 17h14M9 21h10" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>';
+  if(kind==='image'||/\.(png|jpe?g|gif|webp|svg|bmp)$/i.test(nm)){col='#2f9e6a';g='<circle cx="20.5" cy="14.5" r="2" fill="#ffe27a"/><path d="M8 24l5-6 4 4 3-3 4 5z" fill="#fff"/>'}
+  else if(kind==='video'||/\.(mp4|webm|mov|mkv)$/i.test(nm)){col='#7a4fe0';g='<path d="M13 14v9l8-4.5z" fill="#fff"/>'}
+  else if(kind==='audio'||/\.(mp3|wav|ogg|flac|m4a)$/i.test(nm)){col='#e8505b';g='<path d="M14 23v-9l8-2v8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12.5" cy="23" r="2" fill="#fff"/><circle cx="20.5" cy="21" r="2" fill="#fff"/>'}
+  return '<svg viewBox="0 0 32 32"><path d="M7 3h12l7 7v17a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" fill="'+col+'"/><path d="M19 3l7 7h-5a2 2 0 0 1-2-2z" fill="rgba(255,255,255,.4)"/>'+g+'</svg>'}
+function iconOf(r){return r.type==='app'?'<img src="'+esc(r.icon)+'" alt="">':r.type==='folder'?FOLDER:fileIcon(r.kind,r.name)}
+function subOf(r){return r.type==='app'?'App':r.type==='folder'?('Folder'+(r.loc?' · '+esc(r.loc):'')):('File'+(r.loc?' · '+esc(r.loc):''))}
+function search(q){
+  q=q.trim().toLowerCase();var res=[];
+  appList().forEach(function(a){var s=score(q,a.name,a.extra);if(s>0){a.s=s+8;res.push(a)}});
+  (idx||[]).forEach(function(f){var s=score(q,f.name);if(s>0){f.s=s;res.push(f)}});
+  res.sort(function(a,b){return b.s-a.s});return res}
+function bar(){return $('dock-container')}
+function place(){
+  var pill=document.querySelector('#dock-search .ds-pill'),d=bar();if(!pill||!d)return;
+  var r=pill.getBoundingClientRect(),dr=d.getBoundingClientRect();
+  panel.style.left=Math.max(8,r.left)+'px';
+  panel.style.bottom=(window.innerHeight-dr.top+10)+'px'}
+function row(r,i){return '<div class="tsp-row'+(i===sel?' sel':'')+'" role="option" title="'+esc(r.name)+'" data-i="'+i+'"><div class="ic">'+iconOf(r)+'</div><div><b>'+esc(r.name)+'</b></div></div>'}
+function render(q){
+  items=[];
+  if(!q.trim()){panel.classList.remove('open');return}
+  var res=search(q).slice(0,5);
+  if(!res.length){panel.innerHTML='<div class="tsp-none">No results for \u201c'+esc(q.trim())+'\u201d</div>';sel=-1}
+  else{items=res;if(sel<0||sel>=items.length)sel=0;panel.innerHTML=items.map(function(r,i){return row(r,i)}).join('')}
+  place();panel.classList.add('open')}
+function paintSel(){Array.prototype.forEach.call(panel.querySelectorAll('.tsp-row'),function(e){e.classList.toggle('sel',+e.dataset.i===sel)});var e=panel.querySelector('.tsp-row.sel');if(e&&e.scrollIntoView)e.scrollIntoView({block:'nearest'})}
+function openSearch(){
+  var d=$('dock-search');if(!d||d.classList.contains('open'))return;
+  try{var sm=$('start-menu');if(sm&&sm.classList.contains('open'))toggleStartMenu()}catch(e){}
+  try{closeFlyouts()}catch(e){}
+  idx=buildIndex();sel=0;d.classList.add('open');
+  var i=$('ds-input');if(i){i.value='';setTimeout(function(){i.focus()},60)}}
+function closeSearch(){
+  var d=$('dock-search');if(d)d.classList.remove('open');
+  var i=$('ds-input');if(i){i.value='';i.blur()}panel.classList.remove('open');items=[]}
+function launch(r){
+  if(!r)return;closeSearch();
+  if(r.type==='app'){var w=document.getElementById('win-'+r.id);if(!w)openWindow(r.id);else if(w.classList.contains('minimized')||window.activeWindowId!==r.id)toggleApp(r.id)}
+  else if(window.ExplorerHost){ExplorerHost.open(r.type==='folder'?{path:r.path}:{path:r.path,open:r.name})}}
+document.addEventListener('click',function(e){
+  var t=e.target,d=$('dock-search');if(!d)return;
+  if(t.closest&&t.closest('#dock-search')){if(!d.classList.contains('open'))openSearch();return}
+  var row=t.closest&&t.closest('#tb-search-panel .tsp-row');
+  if(row){launch(items[+row.dataset.i]);return}
+  if(d.classList.contains('open')&&!(t.closest&&t.closest('#tb-search-panel')))closeSearch()},true);
+document.addEventListener('input',function(e){if(e.target&&e.target.id==='ds-input'){sel=0;render(e.target.value)}});
+document.addEventListener('mouseover',function(e){var r=e.target.closest&&e.target.closest('#tb-search-panel .tsp-row');if(r&&+r.dataset.i!==sel){sel=+r.dataset.i;paintSel()}});
+document.addEventListener('keydown',function(e){
+  var d=$('dock-search');
+  if(d&&!d.classList.contains('open')&&(e.key==='Enter'||e.key===' ')&&e.target.closest&&e.target.closest('#dock-search .ds-btn')){e.preventDefault();openSearch();return}
+  if(!d||!d.classList.contains('open'))return;
+  if(e.key==='Escape'){e.preventDefault();closeSearch()}
+  else if(e.key==='ArrowDown'&&items.length){e.preventDefault();sel=(sel+1)%items.length;paintSel()}
+  else if(e.key==='ArrowUp'&&items.length){e.preventDefault();sel=(sel-1+items.length)%items.length;paintSel()}
+  else if(e.key==='Enter'&&items.length){e.preventDefault();launch(items[Math.max(0,sel)])}});
+window.addEventListener('resize',function(){var d=$('dock-search');if(d&&d.classList.contains('open'))place()});
+})();

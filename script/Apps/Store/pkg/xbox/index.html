@@ -132,6 +132,7 @@ body.ps .gl.x{color:#ff8bd0}body.ps .gl.y{color:#34d5a6}body.ps .gl.a{color:#8fb
 .mh .bk{width:2.9rem;height:2.9rem;border-radius:.3rem;background:rgba(40,44,46,.85);display:grid;place-items:center}.mh .bk svg{width:1.4rem;height:1.4rem;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.mh .bk.f{outline:.18rem solid #fff}
 .mm{position:absolute;inset:0;overflow-y:auto;padding:6rem 1.8rem 6rem;scrollbar-width:none}.mm::-webkit-scrollbar{display:none}
 .mg{display:grid;grid-template-columns:repeat(auto-fill,minmax(10.6rem,1fr));gap:.8rem;padding:.35rem;margin-bottom:.8rem}.mg .tl{height:10.6rem}
+.tl.soon{cursor:default;user-select:none;-webkit-user-select:none}.tl.soon .art{filter:grayscale(1) brightness(.55)}.srl .dsr{display:block;width:100%;padding:.65rem .8rem;border-radius:.3rem;font-size:1.08rem;opacity:.4;cursor:default}
 .tl.app{background:linear-gradient(160deg,#1f2d2d,#0e1717)}.tl.app img{position:absolute;left:50%;top:42%;width:4rem;height:4rem;transform:translate(-50%,-50%);object-fit:contain;border-radius:.6rem}
 .tl.addg{display:grid;place-items:center;background:rgba(255,255,255,.07);border:.12rem dashed rgba(255,255,255,.35);box-shadow:none}.tl.addg i{display:block;font:300 2.6rem/1 sans-serif;font-style:normal;text-align:center}.tl.addg span{display:block;text-align:center;font-size:1.05rem}
 .tl.web{background:linear-gradient(160deg,#27355f,#0c1120)}.tl.web .t{position:absolute;inset:0;display:grid;place-items:center;padding-bottom:1.6rem;font:800 3.6rem "Segoe UI",sans-serif;color:rgba(255,255,255,.85)}
@@ -264,6 +265,7 @@ html body #hring{stroke:#6fd13b!important}
 #gdp .gin{position:absolute;inset:0;overflow:auto;padding:5.2rem var(--sx) 2rem}
 #gdp .gtop{display:flex;justify-content:space-between;align-items:flex-start;gap:2rem;flex-wrap:wrap}
 #gdp h1{font-size:3rem;font-weight:400;line-height:1.1;margin:0 0 .5rem}
+#gdp h1 .glogo{display:block;height:6.6rem;width:auto;max-width:100%;filter:drop-shadow(0 .2rem .9rem rgba(0,0,0,.45))}
 #gdp .gmeta{font-size:1.05rem;color:rgba(255,255,255,.72)}
 #gdp .esr{display:flex;gap:.9rem;align-items:center;max-width:26rem}
 #gdp .esi{flex:none;height:7.4rem;width:auto;display:block}
@@ -296,7 +298,7 @@ html body #hring{stroke:#6fd13b!important}
 @keyframes gdFade{from{opacity:0}to{opacity:1}}
 @keyframes gdBg{from{opacity:0;transform:scale(1.12)}to{opacity:1;transform:none}}
 .nomo #gdp,.nomo #gdp *{animation:none!important}
-@media(max-width:900px){#gdp .esi{height:5.4rem}#gdp .pn{min-height:0;max-width:none;flex-basis:100%}#gdp .cv{width:12rem;height:17.6rem}#gdp h1{font-size:2.2rem}}
+@media(max-width:900px){#gdp .esi{height:5.4rem}#gdp .pn{min-height:0;max-width:none;flex-basis:100%}#gdp .cv{width:12rem;height:17.6rem}#gdp h1{font-size:2.2rem}#gdp h1 .glogo{height:4.6rem}}
 </style></head><body>
 <div class="hero" id="hero"><div class="l on"></div><div class="l"></div></div><div class="shade"></div>
 
@@ -448,7 +450,7 @@ document.body.addEventListener('click',function(e){if(bootOn){return}var d=e.tar
   if(s.replay){closeM();closeLay();playBoot();return}
   if(s.si!=null){closeM();var t=ALL[+s.si];if(t){setFocus(t._r,t._c);t._act&&t._act()}return}
   if(s.launch!=null){var wg=mine[+s.launch];if(wg)launchGame(wg.name,wg.url);return}
-  if(s.gid){detail(s.gid);return}
+  if(s.gid){var sg=gid(s.gid);if(sg&&sg.soon)return;detail(s.gid);return}
   if(s.sbi){var k=s.sbi;if(k==='close')closeLay();else if(k==='search')storeSearch();else if(k==='redeem')redeem();else if(k==='settings')settings();
    else if(k==='games'){$('sb').classList.add('open');$('subp').classList.add('on');setPF($('subp').querySelector('.pf'))}else view(k);return}
   if(s.sub){view('l:'+s.sub);return}
@@ -527,9 +529,19 @@ var CAT=[
  Optional: img (square cover) and banner (wide image) are file names inside the Xbox package and replace the drawn art. */
  {id:'gta5',n:'Grand Theft Auto V',pub:'Rockstar Games',yr:2013,esrb:'M',ed:'Blood and Gore, Intense Violence, Strong Language, Use of Drugs',tag:'Los Santos awaits',k:'city',c:['#3a2412','#d98a4a','#120a05'],g:'Action',r:4.9,d:'One city, no rules. Pick Story Mode for missions or Sandbox Mode to cause chaos.',cost:500,menu:'gta',img:'gta5-cover.jpg',cov:'gta5-portrait.jpg',banner:'gta5-banner.jpg'},
  {id:'sonicmania',n:'Sonic Mania Plus',pub:'SEGA',yr:2018,esrb:'E10+',ed:'Fantasy Violence',tag:'Gotta go fast',k:'arena',c:['#f5c400','#e8412c','#1d3a9e'],g:'Platformer',r:4.8,d:'Race through classic zones as Sonic, Tails and Knuckles in this retro-style platformer.',url:'https://hedgeplays2.github.io/Sonic-Mania-Plus-WEB/',img:'sonic-mania-cover.jpg',cov:'sonic-mania-portrait.jpg',banner:'sonic-mania-banner.jpg'},
+{id:'sonicgens',n:'Sonic Generations',pub:'SEGA',yr:2011,esrb:'E10+',ed:'Cartoon Violence',tag:'Two Sonics, one run',k:'arena',c:['#1f6fe0','#f4c20d','#0a1a3a'],g:'Platformer',r:4.8,d:'Run through remastered stages from across Sonic\'s history as Classic Sonic and Modern Sonic. Race at full speed, chain boosts and grab every Chaos Emerald.',url:'https://sonicgens2011.t4ctica1yt.workers.dev/',img:'sonic-generations-cover.jpg',cov:'sonic-generations-portrait.jpg',banner:'sonic-generations-banner.jpg',logo:'sonic-generations-logo.png'},
 {id:'smg',n:'Super Mario Galaxy',pub:'Nintendo',yr:2007,esrb:'E',ed:'Mild Cartoon Violence',tag:'Launch into the cosmos',k:'arena',c:['#1b4fd8','#e8412c','#0a1030'],g:'Platformer',r:4.9,d:'Blast through space as Mario, flipping from planet to planet and gathering Power Stars in this gravity-bending 3D platformer.',url:'https://raw.githack.com/T4ctica1YT/SMGwebport/main/index.html',img:'smg-cover.jpg',cov:'smg-portrait.jpg',banner:'smg-banner.jpg'},
+ /* ---- Coming soon: shown grayed out and not clickable (soon:true). Remove soon:true and add a url to release one. ---- */
+ {id:'mk8d',n:'Mario Kart 8 Deluxe',pub:'Nintendo',yr:2017,esrb:'E',tag:'Coming soon',k:'road',c:['#1b4fd8','#e8412c','#0a1030'],g:'Racing',r:0,d:'Coming soon.',soon:true,img:'soon-mario-kart-8-deluxe.jpg',cov:'soon-mario-kart-8-deluxe.jpg'},
+ {id:'sonicadv',n:'Sonic Adventure',pub:'SEGA',yr:1998,esrb:'E',tag:'Coming soon',k:'arena',c:['#1f6fe0','#f4c20d','#0a1a3a'],g:'Platformer',r:0,d:'Coming soon.',soon:true,img:'soon-sonic-adventure.jpg',cov:'soon-sonic-adventure.jpg'},
+ {id:'gta6',n:'Grand Theft Auto VI',pub:'Rockstar Games',yr:2026,esrb:'M',tag:'Coming soon',k:'city',c:['#3a2412','#d98a4a','#120a05'],g:'Action',r:0,d:'Coming soon.',soon:true,img:'soon-gta-vi.jpg',cov:'soon-gta-vi.jpg'},
+ {id:'helloneighbor',n:'Hello Neighbor',pub:'tinyBuild',yr:2017,esrb:'T',tag:'Coming soon',k:'city',c:['#d98a2b','#f2b24c','#3a1d08'],g:'Stealth horror',r:0,d:'Coming soon.',soon:true,img:'soon-hello-neighbor.jpg',cov:'soon-hello-neighbor.jpg'},
+ {id:'dbl',n:'Dragon Ball Legends',pub:'Bandai Namco',yr:2018,esrb:'T',tag:'Coming soon',k:'arena',c:['#e8832c','#f4c20d','#1d1020'],g:'Fighting',r:0,d:'Coming soon.',soon:true,img:'soon-dragon-ball-legends.jpg',cov:'soon-dragon-ball-legends.jpg'},
+ {id:'babyinyellow',n:'The Baby in Yellow',pub:'Team Terrible',yr:2022,esrb:'T',tag:'Coming soon',k:'castle',c:['#2a1405','#d98a2b','#050301'],g:'Horror',r:0,d:'Coming soon.',soon:true,img:'soon-baby-in-yellow.jpg',cov:'soon-baby-in-yellow.jpg'},
+ {id:'stray',n:'Stray',pub:'BlueTwelve Studio',yr:2022,esrb:'E10+',tag:'Coming soon',k:'city',c:['#0f3a30','#3e8a6a','#050b09'],g:'Adventure',r:0,d:'Coming soon.',soon:true,img:'soon-stray.jpg',cov:'soon-stray.jpg'},
 ];
 function gid(i){return CAT.filter(function(g){return g.id===i})[0]}
+function live(){return CAT.filter(function(g){return!g.soon})}
 /* tokens: games with a cost must be bought with tokens (the wallet lives in MythOS) */
 function WL(){try{return P.xboxWallet||null}catch(e){return null}}
 function owned(g){return !g.cost||!!(WL()&&WL().owns(g.id))}
@@ -550,27 +562,28 @@ function art(g,wide,port){if(g.img)return'<img class="art" alt="" loading="lazy"
  case'sea':h+='<circle cx="300" cy="78" r="38" fill="#fff" opacity=".25"/><path d="M0 130Q60 110 120 130T240 130T360 130T480 130V240H0Z" fill="#0c5a80" opacity=".85"/><path d="M0 170Q70 150 140 170T280 170T420 170V240H0Z" fill="#073c58"/><path d="M168 150l12-70 44 62z" fill="#f2e8d0"/><path d="M168 150l-34 0 34-52z" fill="#e8d6b0"/><path d="M150 152h86l-16 20h-58z" fill="#3a2314"/>';break;
  case'garden':h+='<circle cx="300" cy="70" r="46" fill="#fff6c0" opacity=".7"/><path d="M0 160Q120 130 240 160T400 150V240H0Z" fill="#2c6b3c"/><path d="M0 200Q130 175 260 200T400 195V240H0Z" fill="#1d4a2a"/><g stroke="#2a5a30" stroke-width="3">';for(i=0;i<9;i++){var gx=40+i*40;h+='<path d="M'+gx+' 205V'+(170-R(24)).toFixed(0)+'"/>'}h+='</g><g>';for(i=0;i<9;i++){h+='<circle cx="'+(40+i*40)+'" cy="'+(166-R(24)).toFixed(0)+'" r="9" fill="'+['#ff7aa8','#ffd45e','#ffffff'][i%3]+'"/>'}h+='</g>';break}
  return h+'</svg>'}
-function gtile(g,cls,cap,port){return'<button class="pf tl sh '+cls+'" data-gid="'+g.id+'">'+art(g,0,port)+'<span class="cap">'+esc(cap||g.n)+'</span></button>'}
+function stile(g,cls,cap){return'<div class="tl sh soon '+(cls||'')+'" aria-disabled="true">'+art(g,0)+'<span class="cap">'+esc(cap||g.n)+'</span></div>'}
+function gtile(g,cls,cap,port){if(g.soon)return stile(g,cls);return'<button class="pf tl sh '+cls+'" data-gid="'+g.id+'">'+art(g,0,port)+'<span class="cap">'+esc(cap||g.n)+'</span></button>'}
 var ICO={search:'<circle cx="10.5" cy="10.5" r="6"/><path d="M20 20l-5-5"/>',home:'<path d="M5.5 8.5h13l-1 11.5h-11zM9 8.5V8a3 3 0 0 1 6 0v.5"/>',games:'<path d="M7 8h10a4 4 0 0 1 4 4v1.5a3 3 0 0 1-5.2 2L14.6 14H9.4l-1.2 1.5A3 3 0 0 1 3 13.5V12a4 4 0 0 1 4-4z"/><path d="M8 10.5v3M6.5 12h3"/>',movies:'<rect x="3" y="6" width="18" height="12" rx="1"/><path d="M3 10h18M8 6l-2 4M13 6l-2 4M18 6l-2 4"/>',apps:'<rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/>',hardware:'<rect x="3" y="5" width="18" height="11" rx="1"/><path d="M8 20h8M12 16v4"/>',wish:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',cart:'<circle cx="9" cy="19" r="1.2"/><circle cx="17" cy="19" r="1.2"/><path d="M3 4h2.5l2 11h10l2-8H7"/>',redeem:'<rect x="4" y="5" width="16" height="14" rx="1"/><path d="M8 10h8M8 14h5"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2.8l1.7 2.5 2.9-.7.7 2.9 2.5 1.7-1.2 2.7 1.2 2.7-2.5 1.7-.7 2.9-2.9-.7L12 21.2l-1.7-2.5-2.9.7-.7-2.9-2.5-1.7 1.2-2.7-1.2-2.7 2.5-1.7.7-2.9 2.9.7z"/>',close:'<circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/>'};
 var SBI=[['search','Search'],['home','Home'],['games','Games'],['movies','Movies & TV'],['apps','Apps'],['hardware','Hardware'],0,['wish','Wishlist'],['cart','Cart'],['redeem','Redeem'],['settings','Settings'],1,['close','Close']];
 var SUBS=[['addons','Add-ons'],['subs','Subscriptions'],['new','New games'],['soon','Coming soon'],['paid','Top paid'],['free','Top free'],['rated','Best rated'],['deals','Game deals']];
 function buildSB(){var W=who(),nm=W.name,pic=W.pic?' style="background-image:url(&quot;'+esc(W.pic)+'&quot;);background-size:cover;background-position:center"':'';
  $('sb').innerHTML='<div class="sbu"><div class="av"'+pic+'>'+(W.pic?'':esc(nm.charAt(0).toUpperCase()))+'</div><span>'+esc(nm)+'</span></div>'+SBI.map(function(x){return x===0?'<div class="sbsep"></div>':x===1?'<div class="sbg"></div>':'<button class="pf sbi" data-sbi="'+x[0]+'"><svg viewBox="0 0 24 24">'+ICO[x[0]]+'</svg><span class="lb">'+x[1]+'</span></button>'}).join('');
  $('subp').innerHTML=SUBS.map(function(x){return'<button class="pf sbt" data-sub="'+x[0]+'">'+x[1]+'</button>'}).join('')}
-function homeHTML(){if(!CAT.length)return'<h2 class="pt">Myth Store<small>Games and apps</small></h2><p class="em">The store is empty right now. Games will show up here once they are added.</p>';var H=CAT.slice(0,4);
+function homeHTML(){if(!CAT.length)return'<h2 class="pt">Myth Store<small>Games and apps</small></h2><p class="em">The store is empty right now. Games will show up here once they are added.</p>';var LV=live();if(!LV.length)return'<h2 class="pt">Myth Store<small>Games and apps</small></h2><p class="em">No games are out yet. Check the Coming soon page.</p>';var H=LV.slice(0,4);
  return'<div class="hg"><button class="pf tl hs" data-gid="'+H[0].id+'" id="hero">'+H.map(function(g,i){return'<div class="sl'+(i?'':' on')+'">'+art(g,1)+'<div class="hc"><h2>'+esc(g.n)+'</h2><b>'+esc(g.tag)+'</b></div></div>'}).join('')+'<div class="dots"><em>LB</em>'+H.map(function(g,i){return'<i'+(i?'':' class="on"')+'></i>'}).join('')+'<em>RB</em></div></button>'
- +(CAT.length>4?gtile(CAT[4],'s1',CAT[4].tag):'')+(CAT.length>5?gtile(CAT[5],'s2',CAT[5].tag):'')
+ +(LV.length>4?gtile(LV[4],'s1',LV[4].tag):'')+(LV.length>5?gtile(LV[5],'s2',LV[5].tag):'')
  +'<button class="pf tl sq2" data-act="search"><svg viewBox="0 0 24 24">'+ICO.search+'</svg>SEARCH</button>'
  +'<div class="stk"><button class="pf mb" data-act="redeem"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 14h2v6h-6v-2"/></svg>REDEEM A CODE</button><button class="pf mb" data-act="deals"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/></svg>DEALS</button></div>'
- +(CAT.length>6?gtile(CAT[6],'p1',CAT[6].tag):'')+(CAT.length>7?gtile(CAT[7],'p2',CAT[7].tag):'')+'</div>'
- +'<h3 class="shd">Games</h3><div class="gr">'+CAT.map(function(g){return gtile(g,'gm')}).join('')+'</div>'}
+ +(LV.length>6?gtile(LV[6],'p1',LV[6].tag):'')+(LV.length>7?gtile(LV[7],'p2',LV[7].tag):'')+'</div>'
+ +'<h3 class="shd">Games</h3><div class="gr">'+LV.map(function(g){return gtile(g,'gm')}).join('')+'</div>'}
 var LISTS={addons:['Add-ons',function(){return[]},'No add-ons yet. Add-ons for the games you install will show up here.'],
  subs:['Subscriptions',function(){return[]},'MythOS Pass is free while MythOS is in beta, so there is no subscription to buy yet.'],
  'new':['New games',function(){return CAT.filter(function(g){return!g.soon}).slice(0,8)}],
  soon:['Coming soon',function(){return CAT.filter(function(g){return g.soon})}],
  paid:['Top paid',function(){return[]},'Nothing here costs anything. Every game in the Myth Store is free.'],
  free:['Top free',function(){return CAT.filter(function(g){return!g.soon})}],
- rated:['Best rated',function(){return CAT.slice().sort(function(a,b){return b.r-a.r})}],
+ rated:['Best rated',function(){return live().sort(function(a,b){return b.r-a.r})}],
  deals:['Game deals',function(){return CAT.filter(function(g){return g.deal})}]};
 function gridHTML(t,l,msg,sub){return'<h2 class="pt">'+t+(sub?'<small>'+sub+'</small>':'')+'</h2>'+(l.length?'<div class="lg">'+l.map(function(g){return gtile(g,'',g.n)}).join('')+'</div>':'<p class="em">'+(msg||'Nothing here yet.')+'</p>')}
 function viewHTML(v){
@@ -597,7 +610,7 @@ function view(v){curV=v;heroTimer(false);hi2=0;$('subp').classList.remove('on');
  [].forEach.call(document.querySelectorAll('#sb .sbi'),function(x){x.classList.toggle('on',x.dataset.sbi===(v.indexOf('l:')===0?'games':v))});
  var m=$('sm');m.innerHTML=viewHTML(v);m.scrollTop=0;if(v==='home')heroTimer(true);
  var f=m.querySelector('.pf')||document.querySelector('#sb .pf');if(f){setPF(f);if(!m.querySelector('.pf'))$('sb').classList.remove('open')}}
-function heroStep(d){if(lay!=='store'||curV!=='home')return;var s=document.querySelectorAll('#store .sl'),dt=document.querySelectorAll('#store .dots i');if(!s.length)return;s[hi2].classList.remove('on');dt[hi2].classList.remove('on');hi2=(hi2+d+s.length)%s.length;s[hi2].classList.add('on');dt[hi2].classList.add('on');var h=$('hero');if(h)h.dataset.gid=CAT[hi2].id}
+function heroStep(d){if(lay!=='store'||curV!=='home')return;var s=document.querySelectorAll('#store .sl'),dt=document.querySelectorAll('#store .dots i');if(!s.length)return;s[hi2].classList.remove('on');dt[hi2].classList.remove('on');hi2=(hi2+d+s.length)%s.length;s[hi2].classList.add('on');dt[hi2].classList.add('on');var h=$('hero');if(h)h.dataset.gid=live()[hi2].id}
 function heroTimer(on){clearInterval(hT);if(on)hT=setInterval(function(){if(!$('ov').classList.contains('on'))heroStep(1)},6500)}
 function openLay(n){lay=n;$(n).classList.add('on');if(n==='store'){buildSB();$('sb').classList.remove('open');view('home')}else renderMine()}
 function closeLay(){heroTimer(false);if(!lay)return;if(lay==='gdp'){var G=$('gdp');G.classList.remove('enter');G.classList.add('out');clearTimeout(gdT);gdT=setTimeout(function(){G.classList.remove('on','out')},210);lay=gdPrev;gdPrev=null;if(!lay){try{setFocus(foc.r,foc.c)}catch(e){}}return}if(lay==='gtam'){clearTimeout(gtT);try{$('gtv').pause()}catch(e){}if(!gameOn)xFull(false)}$(lay).classList.remove('on');lay=null;try{setFocus(foc.r,foc.c)}catch(e){}}
@@ -612,7 +625,7 @@ function plFmt(ms){var m=Math.floor((ms||0)/60000),d=Math.floor(m/1440),h=Math.f
 function plWhen(t){if(!t)return'Never';var d=new Date(t),n=new Date(),ds=function(x){return x.toDateString()};if(ds(d)===ds(n))return'Today';var y=new Date(n.getTime()-864e5);if(ds(d)===ds(y))return'Yesterday';return d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}
 var ESRB={'E':'EVERYONE','E10+':'EVERYONE 10+','T':'TEEN','M':'MATURE 17+'};
 var GI={wish:'<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>',del:'<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>',inf:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>'};
-function detail(id){var g=gid(id);if(!g)return;var ow=owned(g),has=inst.indexOf(id)>-1&&ow,w=wish.indexOf(id)>-1,wl=WL(),bal=wl?wl.bal():0,pl=plAll()[id]||{ms:0,n:0,last:0},me=who();
+function detail(id){var g=gid(id);if(!g||g.soon)return;var ow=owned(g),has=inst.indexOf(id)>-1&&ow,w=wish.indexOf(id)>-1,wl=WL(),bal=wl?wl.bal():0,pl=plAll()[id]||{ms:0,n:0,last:0},me=who();
  var f0=document.querySelector('#gdp .pf.f'),fk=f0&&(f0.dataset.k||'');
  var G=$('gdp'),fresh=lay!=='gdp'||!G.classList.contains('on');clearTimeout(gdT);if(lay!=='gdp'){gdPrev=lay;lay='gdp'}gdId=id;
  var price=g.soon?'Coming soon':g.cost?(ow?'Owned':fmt(g.cost)+' tokens'):'Free';
@@ -627,14 +640,14 @@ function detail(id){var g=gid(id);if(!g)return;var ow=owned(g),has=inst.indexOf(
  var acts=main+pf('wish','ic','data-wish="'+id+'"',GI.wish,w?'Remove from wishlist':'Add to wishlist')+(has?pf('del','ic','data-uninst="'+id+'"',GI.del,'Uninstall'):'')+pf('det','','data-gdd="'+id+'"',GI.inf+' Game details');
  var stats='<div class="st"><small>Time played</small><b>'+plFmt(pl.ms)+'</b></div><div class="st"><small>Last played</small><b>'+plWhen(pl.last)+'</b></div><div class="st"><small>Times played</small><b>'+(pl.n||0)+'</b></div>'+(me.score!=null?'<div class="st"><small>Gamerscore</small><b>'+fmt(me.score)+'</b></div>':'');
  $('gdp').innerHTML='<div class="gbg">'+art(g,1)+'</div><div class="gsh"></div><div class="mh"><button class="pf bk'+(fk==='back'?' f':'')+'" data-k="back" data-act="back" title="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button></div>'
-  +'<div class="gin"><div class="gtop"><div><h1>'+esc(g.n)+'</h1><div class="gmeta">'+esc(meta)+'</div></div>'+esr+'</div>'
+  +'<div class="gin"><div class="gtop"><div><h1>'+(g.logo?'<img class="glogo" alt="'+esc(g.n)+'" src="'+asset(g.logo)+'" onerror="this.replaceWith(document.createTextNode(this.alt))">':esc(g.n))+'</h1><div class="gmeta">'+esc(meta)+'</div></div>'+esr+'</div>'
   +'<div class="grow"><div class="cv">'+art(g,0,1)+'</div><div class="pn"><h3>Your game stats</h3>'+stats+'</div><div class="pn"><h3>About this game</h3><p>'+esc(g.d)+'</p>'+(g.r!=null?'<p>Rating: '+g.r.toFixed(1)+' / 5</p>':'')+note+'</div></div>'
   +'<div class="gact">'+acts+'</div></div>';
  G.classList.remove('out');G.classList.add('on');if(fresh){G.classList.remove('enter');void G.offsetWidth;G.classList.add('enter');setTimeout(function(){G.classList.remove('enter')},950)}
  var cur=fk&&document.querySelector('#gdp [data-k="'+fk+'"]');setPF(cur||document.querySelector('#gdp .gb.gpl')||document.querySelector('#gdp .pf'))}
 function gameInfo(id){var g=gid(id);if(!g)return;modal('<h3>'+esc(g.n)+'</h3><div class="sub">'+esc([g.pub,g.yr,g.g].filter(Boolean).join(' • '))+'</div><p>'+esc(g.d)+'</p>'+(g.esrb?'<p style="margin-top:.6rem"><b>'+esc(ESRB[g.esrb]||g.esrb)+'</b>'+(g.ed?' · '+esc(g.ed):'')+'</p>':'')+'<div class="btns"><button class="btn g" data-x="1">Close</button></div>')}
 function storeSearch(){modal('<h3>Search the Myth Store</h3><input type="text" id="ss" placeholder="Search games" autocomplete="off"><div class="srl" id="ssl"></div><div class="btns"><button class="btn" data-x="1">Close</button></div>');var q=$('ss');q.focus();
- function show(){var v=q.value.trim().toLowerCase(),l=CAT.filter(function(g){return!v||(g.n+' '+g.g).toLowerCase().indexOf(v)>-1});$('ssl').innerHTML=l.length?l.map(function(g,i){return'<button data-gid="'+g.id+'"'+(i?'':' class="f"')+'>'+esc(g.n)+' <span style="opacity:.55">· '+esc(g.g)+'</span></button>'}).join(''):'<div style="color:rgba(255,255,255,.6);padding:.4rem .8rem">No games match.</div>'}
+ function show(){var v=q.value.trim().toLowerCase(),l=live().filter(function(g){return!v||(g.n+' '+g.g).toLowerCase().indexOf(v)>-1});$('ssl').innerHTML=l.length?l.map(function(g,i){return'<button data-gid="'+g.id+'"'+(i?'':' class="f"')+'>'+esc(g.n)+' <span style="opacity:.55">· '+esc(g.g)+'</span></button>'}).join(''):'<div style="color:rgba(255,255,255,.6);padding:.4rem .8rem">No games match.</div>'}
  q.oninput=show;q.onkeydown=function(e){e.stopPropagation();if(e.key==='Enter'){var b=$('ssl').querySelector('button');if(b)b.click()}if(e.key==='Escape')closeM();if(e.key==='ArrowDown'){var b2=$('ssl').querySelector('button');if(b2){b2.focus();e.preventDefault()}}};show()}
 function redeem(){modal('<h3>Redeem a code</h3><p>Enter a 25-character code.</p><input type="text" id="rc" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" autocomplete="off"><div id="rm" style="min-height:1.4rem;color:#ffb36b;margin-bottom:.8rem"></div><div class="btns"><button class="btn" data-x="1">Cancel</button><button class="btn g" data-redeem="1">Redeem</button></div>');var q=$('rc');q.focus();q.onkeydown=function(e){e.stopPropagation();if(e.key==='Enter')$('card').querySelector('[data-redeem]').click();if(e.key==='Escape')closeM()}}
 var mgF='all';
@@ -674,7 +687,64 @@ var gIcon='';function launchGame(name,url,icon,noIntro){gIcon=icon||'';closeM();
  clearTimeout(gT);gT=setTimeout(function(){gLoaded=true;gMin=true;gReveal()},45000)}
 /* Games stay inside the Xbox app. If a game's site refuses to be framed, the server (/px) fetches it, drops that block and serves it from here, so it still plays in the same frame. */
 function viaProxy(url){try{return P.location.origin+'/px?u='+encodeURIComponent(url)}catch(e){return url}}
-function gPlay(name,url){var f=$('gf');f.removeAttribute('srcdoc');var direct=function(){f.src=url};
+/* ---------- Scramjet: GTA V (v2.fiveplay.lol) and Super Mario Galaxy run through the same engine as the Drift browser. The page is rewritten here by the service worker; /sjt on the server only makes the network requests. ---------- */
+var SJ=null,SJP=null,SJF=null,SJO='';try{SJO=P.location.origin}catch(e){}
+function sjHosted(){try{return /^https?:$/.test(P.location.protocol)&&'serviceWorker' in P.navigator}catch(e){return false}}
+function sjHostOK(u){try{var h=new URL(u).hostname;return /(^|\.)fiveplay\.lol$/i.test(h)||/(^|\.)githack\.com$/i.test(h)||/(^|\.)t4ctica1yt\.workers\.dev$/i.test(h)}catch(e){return false}}
+/* The engine has to live in the main OS page: this app is an inline document (about:srcdoc), and Scramjet needs a real address to work from. The transport is built inside that page too, so it keeps working after this app is closed and reopened. */
+function sjMakeTransport(origin){
+ function sjStream(r,first){return new ReadableStream({start:function(c){if(first&&first.length)c.enqueue(first)},pull:function(c){return r.read().then(function(x){if(x.done)c.close();else c.enqueue(x.value)})},cancel:function(){try{r.cancel()}catch(e){}}})}
+ function SjTransport(){this.ready=true}
+ SjTransport.prototype.init=function(){return Promise.resolve()};
+ SjTransport.prototype.meta=function(){return 0};
+ SjTransport.prototype.request=function(remote,method,body,headers,signal){
+  return Promise.resolve(body&&typeof body.getReader==='function'?new Response(body).arrayBuffer():body).then(function(b){
+   var hs=headers instanceof Headers?Array.from(headers.entries()):Array.isArray(headers)?headers:Object.keys(headers||{}).map(function(k){return[k,headers[k]]});
+   var m=new TextEncoder().encode(JSON.stringify({u:String(remote),m:method,h:hs})),bb=b?new Uint8Array(b.buffer||b,b.byteOffset||0,b.byteLength):new Uint8Array(0),buf=new Uint8Array(4+m.length+bb.length);
+   new DataView(buf.buffer).setUint32(0,m.length);buf.set(m,4);buf.set(bb,4+m.length);
+   return fetch(origin+'/sjt',{method:'POST',body:buf,signal:signal||undefined,cache:'no-store'})}).then(function(r){
+   if(!r.ok||!r.body)return r.text().then(function(t){throw new Error(t||'Request failed')});
+   var rd=r.body.getReader(),have=new Uint8Array(0);
+   function more(){return rd.read().then(function(x){if(x.done)throw new Error('Connection closed');var n=new Uint8Array(have.length+x.value.length);n.set(have);n.set(x.value,have.length);have=n;return ready()})}
+   function ready(){if(have.length<4)return more();var n=new DataView(have.buffer,have.byteOffset).getUint32(0);if(have.length<4+n)return more();
+    var meta=JSON.parse(new TextDecoder().decode(have.subarray(4,4+n))),rest=have.subarray(4+n);
+    return{body:sjStream(rd,rest),headers:meta.h,status:meta.s,statusText:meta.t}}
+   return ready()})};
+ SjTransport.prototype.connect=function(url,protocols,hdrs,onopen,onmsg,onclose,onerror){
+  var ws,none=[function(){},function(){}];
+  try{
+   var keep={'user-agent':1,origin:1,cookie:1},pairs=[],src=hdrs instanceof Headers?Array.from(hdrs.entries()):Array.isArray(hdrs)?hdrs:Object.keys(hdrs||{}).map(function(k){return[k,hdrs[k]]});
+   src.forEach(function(p){if(keep[String(p[0]).toLowerCase()])pairs.push([String(p[0]),String(p[1])])});
+   var b64=btoa(unescape(encodeURIComponent(JSON.stringify(pairs)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+   ws=new WebSocket(origin.replace(/^http/,'ws')+'/sjws?u='+encodeURIComponent(String(url))+'&h='+b64,protocols&&protocols.length?protocols:undefined)
+  }catch(e){setTimeout(function(){onerror(String(e&&e.message||e))},0);return none}
+  ws.binaryType='arraybuffer';
+  ws.onopen=function(){onopen(ws.protocol,ws.extensions)};
+  ws.onmessage=function(e){onmsg(e.data)};
+  ws.onclose=function(e){onclose(e.code,e.reason)};
+  ws.onerror=function(){onerror('WebSocket connection failed')};
+  return[function(d){if(ws.readyState===1)ws.send(d)},function(code,reason){try{ws.close(code,reason)}catch(e){try{ws.close()}catch(x){}}}]};
+ return SjTransport}
+function sjLoad(src){return new Promise(function(ok,no){var d=P.document,s=d.createElement('script');s.src=src;s.onload=ok;s.onerror=function(){no(new Error('load '+src))};d.head.appendChild(s)})}
+function sjInit(){
+ if(SJP)return SJP;
+ if(!sjHosted())return SJP=Promise.resolve(null);
+ if(P.__xythSJ){SJ=P.__xythSJ;return SJP=Promise.resolve(SJ)}
+ var sw=P.navigator.serviceWorker;
+ return SJP=P.fetch(SJO+'/api/health',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(!j||j.service!=='windope')throw 0})
+  .then(function(){return P.$scramjetController||sjLoad(SJO+'/scramjet/scramjet.js')}).then(function(){return(P.$scramjetController&&P.$scramjetController.Controller)?0:sjLoad(SJO+'/controller/controller.api.js')})
+  .then(function(){return sw.register(SJO+'/sw.js',{scope:'/'})}).then(function(){return sw.ready})
+  .then(function(reg){return new Promise(function(ok){if(sw.controller)return ok();var t=setTimeout(ok,4000);sw.addEventListener('controllerchange',function(){clearTimeout(t);ok()},{once:true})}).then(function(){return sw.controller||reg.active})})
+  .then(function(w){if(!w)throw 0;var T=P.eval('('+sjMakeTransport.toString()+')')(SJO);var c=new P.$scramjetController.Controller({serviceworker:w,transport:new T()});return c.wait().then(function(){SJ=P.__xythSJ=c;return c})})
+  .catch(function(e){SJP=null;console.warn('Xyth: Scramjet unavailable, using the server proxy',e);return null})}
+/* start loading the engine while the dashboard is idle, so the first game opens quickly */
+setTimeout(function(){if(sjHosted())sjInit()},2500);
+function gPlay(name,url){
+ if(sjHosted()&&sjHostOK(url)){var f=$('gf');f.removeAttribute('srcdoc');
+  sjInit().then(function(c){if(!gameOn)return;if(!c){gPlayBase(name,url);return}
+   try{if(!SJF||SJF.element!==f)SJF=c.createFrame(f);SJF.go(url)}catch(e){console.warn(e);SJF=null;gPlayBase(name,url)}});return}
+ gPlayBase(name,url)}
+function gPlayBase(name,url){var f=$('gf');f.removeAttribute('srcdoc');var direct=function(){f.src=url};
  if(/lossantos\.html/.test(url)){var md=window.__gtaMode||'sandbox';
   if(/^data:/.test(url)){try{var b64=url.slice(url.indexOf(',')+1),bin=atob(b64),by=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)by[i]=bin.charCodeAt(i);var html=new TextDecoder('utf-8').decode(by);
     f.srcdoc=html.replace('<head>','<head><script>window.__MODE='+JSON.stringify(md)+'<\/script>');return}catch(e){}}
