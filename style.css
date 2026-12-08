@@ -1448,8 +1448,7 @@ html.light #oobe::after{display:none}
 #oobe .ocard{position:relative;border:1px solid rgba(255,255,255,.2);background:
  radial-gradient(120% 80% at 12% 0%,rgba(255,255,255,.16),transparent 45%),
  linear-gradient(135deg,rgba(255,255,255,.1),rgba(255,255,255,.015) 38%,rgba(255,255,255,.05) 100%),
- url(Icons/glass-drops.jpg) center/cover,rgba(8,9,12,.5);
- background-blend-mode:normal,normal,screen,normal;
+ rgba(8,9,12,.5);
  -webkit-backdrop-filter:blur(26px) saturate(1.6) brightness(1.15);backdrop-filter:blur(26px) saturate(1.6) brightness(1.15);
  box-shadow:0 40px 110px rgba(0,0,0,.85),0 0 0 1px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.4),inset 0 -1px 0 rgba(255,255,255,.08),inset 0 0 60px rgba(255,255,255,.035)}
 #oobe .ocard::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.1) 42%,transparent 54%);mix-blend-mode:screen}
@@ -1458,7 +1457,7 @@ html.light #oobe::after{display:none}
 html.light #oobe .ocard{background:
  radial-gradient(120% 80% at 12% 0%,rgba(255,255,255,.7),transparent 50%),
  linear-gradient(135deg,rgba(255,255,255,.55),rgba(255,255,255,.2) 45%,rgba(255,255,255,.4)),
- url(Icons/glass-drops.jpg) center/cover,rgba(235,240,250,.6);background-blend-mode:normal,normal,soft-light,normal}
+ rgba(235,240,250,.6)}
 html.light #oobe .ill{background:linear-gradient(160deg,rgba(255,255,255,.7),rgba(255,255,255,.25))}
 
 /* backdrop stays black until a wallpaper is picked, then shows that wallpaper blurred */
@@ -1713,7 +1712,6 @@ html.light[data-tbstyle="mac"] #dock-container,html.light[data-tbstyle="mac"] #t
 html[data-tbstyle="mac"] #mac-bar{z-index:calc(var(--z-windows) - 1)!important}
 
 /* the Xbox opening video plays with nothing over it */
-html.xb-intro #dock-container,html.xb-intro #tray{opacity:0!important;pointer-events:none!important;transition:opacity .25s}
 /* Xbox "Smoother gameplay": while a game runs, nothing else competes for the GPU */
 html.xb-perf *,html.xb-perf *::before,html.xb-perf *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition-duration:0s!important;animation-duration:0s!important;animation-iteration-count:1!important}
 html.xb-perf .window.os-win:not(#win-xbox) iframe,html.xb-perf #wallpaper video,html.xb-perf video.wp,html.xb-perf #desktop video{visibility:hidden!important}
@@ -1898,17 +1896,17 @@ html.light #tb-search-panel .tsp-h,html.light #tb-search-panel .tsp-row small,ht
 html.light #tb-search-panel .tsp-row.sel{background:rgba(0,0,0,.08);box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
 
 /* Xbox startup / game intro video: the app covers the whole screen, no title bar, no taskbar */
-html.xb-intro #win-xbox{position:fixed!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:100vw!important;height:100vh!important;border-radius:0!important;border:0!important;transform:none!important;z-index:2147483000!important;transition:none!important}
-html.xb-intro #win-xbox .win-header,html.xb-intro #win-xbox .rz{display:none!important}
-html.xb-intro #win-xbox iframe{position:absolute!important;inset:0!important;width:100%!important;height:100%!important}
 
 /* ===== setup: Files-app picker + smooth arrival at the desktop ===== */
 #oobe.picking{opacity:0!important;pointer-events:none!important}
 @keyframes osDockIn{from{opacity:0;transform:translateY(46px)}to{opacity:1;transform:none}}
-@keyframes osFadeUp{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes osFadeUp{from{opacity:0;translate:0 18px;scale:.97}to{opacity:1;translate:none;scale:none}}
 @keyframes osWpIn{from{opacity:0;transform:scale(1.07)}to{opacity:1;transform:none}}
 html.os-arrive #dock-container{animation:osDockIn .95s .25s cubic-bezier(.22,1,.36,1) both}
-html.os-arrive #desk-icons,html.os-arrive .desktop-app,html.os-arrive #tray,html.os-arrive #hud-top{animation:osFadeUp .9s .35s cubic-bezier(.22,1,.36,1) both}
+@keyframes osFade{from{opacity:0}to{opacity:1}}
+/* #desk-icons only fades: any transform on it would make its fixed-position icons jump while it plays */
+html.os-arrive #desk-icons{animation:osFade .9s .35s cubic-bezier(.22,1,.36,1) backwards}
+html.os-arrive .desktop-app,html.os-arrive #tray,html.os-arrive #hud-top{animation:osFadeUp .9s .35s cubic-bezier(.22,1,.36,1) backwards}
 html.os-arrive #bg-video,html.os-arrive #bg-img,html.os-arrive #wp-bloom,html.os-arrive #wp-fallback{animation:osWpIn 1.6s cubic-bezier(.22,1,.36,1) both}
 
 /* ===== OOBE polish: smoother motion only (look unchanged) ===== */

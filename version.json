@@ -1,6 +1,6 @@
 {
-  "version": "1.4.15",
-  "build": 23,
-  "released": "2026-12-05",
-  "notes": "YouTube: Cobalt, then Chocolatemoo, then YouTube as last try. Removed Teto, Miku, Minecraft and blurry wallpapers."
+  "version": "1.4.21",
+  "build": 29,
+  "released": "2026-12-08",
+  "notes": "YouTube audio/video through the MythOS server (/api/cobalt, xenon.zone then cjs.nz). GTA V launcher redesign. New covers for the Coming soon games (GTA VI, Mario Kart 8 Deluxe, Sonic Adventure, Dragon Ball Legends, Stray and more), fitted to the tile and still grayed out. New Geometry Dash logo. Myth Store sidebar no longer lists Movies & TV, Apps or Hardware. Games menu trimmed (no Add-ons, Subscriptions or Game deals). Early access code unlocks Hello Neighbor and Super Mario Odyssey. Smaller download. Bug fixes."
 }

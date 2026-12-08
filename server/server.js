@@ -106,10 +106,41 @@ async function telemetry(req, res, p) {
   return false;
 }
 
+// ---- Cobalt: turns a YouTube link into a direct stream/download url, so the browser never talks to cobalt (no CORS) or to Google ----
+const COBALT_HOSTS = ['https://xenon.zone', 'https://cjs.nz'];   // main server first, then the fallback
+const YT_HOST = /^(?:www\.|m\.|music\.)?(?:youtube\.com|youtube-nocookie\.com)$|^youtu\.be$/i;
+async function cobaltRoute(req, res) {
+  if (req.method !== 'POST') return send(res, 405, { ok: false, error: 'Use POST' });
+  if (limited('cobalt:' + ip(req), 60, 6e4)) return send(res, 429, { ok: false, error: 'Too many requests. Wait a minute and try again.' });
+  hit('cobalt:' + ip(req));
+  let b; try { b = await body(req, 4096); } catch (e) { return send(res, 400, { ok: false, error: 'That request didn’t look right.' }); }
+  let u; try { u = new URL(String(b.url || '').trim()); } catch (e) { return send(res, 400, { ok: false, error: 'That isn’t a valid link.' }); }
+  if (!/^https?:$/.test(u.protocol) || !YT_HOST.test(u.hostname)) return send(res, 400, { ok: false, error: 'Only YouTube links work here.' });
+  const mode = b.downloadMode === 'audio' ? 'audio' : 'auto';
+  const q = /^(144|240|360|480|720|1080|1440|2160|max)$/.test(String(b.videoQuality || '')) ? String(b.videoQuality) : '1080';
+  const payload = JSON.stringify({ url: u.href, downloadMode: mode, videoQuality: q, youtubeVideoCodec: 'h264', audioFormat: 'mp3', filenameStyle: 'basic' });
+  const headers = { Accept: 'application/json', 'Content-Type': 'application/json', 'User-Agent': 'MythOS/1.0' };
+  if (process.env.COBALT_API_KEY) headers.Authorization = 'Api-Key ' + process.env.COBALT_API_KEY;
+  let last = 'Cobalt couldn’t get this video';
+  for (const base of COBALT_HOSTS) {
+    try {
+      const r = await fetch(base + '/', { method: 'POST', headers, body: payload, signal: AbortSignal.timeout(20000) });
+      const j = await r.json().catch(() => null);
+      if (!j) { last = 'Cobalt sent a reply that isn’t valid (' + r.status + ')'; continue; }
+      if (j.status === 'tunnel' || j.status === 'redirect') return send(res, 200, { ok: true, status: j.status, url: j.url, filename: j.filename || '', server: base });
+      if (j.status === 'picker') { const p = (j.picker || []).find(x => x.type === 'video') || (j.picker || [])[0]; if (p && p.url) return send(res, 200, { ok: true, status: 'picker', url: p.url, filename: '', server: base }); }
+      const code = j.error && j.error.code ? String(j.error.code).replace(/^error\.api\./, '') : '';
+      last = code ? 'Cobalt: ' + code : last;
+    } catch (e) { last = e && e.name === 'TimeoutError' ? 'Cobalt took too long to answer' : 'Couldn’t reach the cobalt server'; }
+  }
+  return send(res, 502, { ok: false, error: last });
+}
+
 async function api(req, res, p) {
   if (req.method === 'OPTIONS') return send(res, 204, {});
   reqCount++;
   if (p === '/api/telemetry' || p.startsWith('/api/insights')) { const r = await telemetry(req, res, p); if (r !== false) return; }
+  if (p === '/api/cobalt') return cobaltRoute(req, res);
   if (p === '/api/health') return send(res, 200, { ok: true, service: 'windope' });
   if (p === '/api/status') { const a = authed(req), o = { ok: true, name: 'mythos', startedAt: STARTED, uptimeSec: Math.round((Date.now() - STARTED) / 1000), node: process.version };
     if (a) { o.accounts = Object.keys(users).length; o.sessions = Object.keys(sessions).length; o.servers = Object.keys(servers).length; o.requests = reqCount; } return send(res, 200, o); }

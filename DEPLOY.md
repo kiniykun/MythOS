@@ -79,7 +79,13 @@ Usage info (`/insights`) is stored in a temporary file and resets on restart on 
 
 ## Drift browser: Scramjet, WebSockets and the private-address guard
 - Drift ships Scramjet core 2.1.0 (`@mercuryworkshop/scramjet` 2.1.0-2) with controller 0.1.0. The controller refuses to start unless the two versions match, so always update `scramjet/` and `controller/` together.
-- Drift uses Scramjet in the browser (service worker `/sw.js`). The server only makes the network requests: `/sjt` for pages and files, `/sjws` for WebSockets. If Scramjet can't start (blocked service worker, engine file failed to load) Drift falls back to the basic `/px` proxy instead of showing a crash page.
+- Drift uses Scramjet in the browser (service worker `/sw.js`). The server only makes the network requests: `/sjt` for pages and files, `/sjws` for WebSockets, `/fav` for site icons. Drift only ever opens sites through Scramjet. If Scramjet can't start (server unreachable, blocked service worker, engine files missing) Drift shows a "Scramjet isn't running" page that says why, with a Try again button, instead of loading the site some other way.
+- **Using your own clone (no windope.onrender.com needed).** Nothing in MythOS points at windope.onrender.com: Drift talks to the server in Settings > Accounts, else `WINDOPE_SERVER` in `windope-config.js`, else the address MythOS was loaded from.
+  - *MythOS and the server on the same address* (the normal Render/Replit/`node server/server.js` setup): nothing to set. Deploy your own copy and open it.
+  - *MythOS on one address, your server on another* (for example a static host or zip-to-site copy plus your own Render service): set `WINDOPE_SERVER` in `windope-config.js` to your server's address, and on the server set `SJ_ORIGINS` to the address MythOS is loaded from (comma separate several, no path), for example `SJ_ORIGINS=https://my-site.com,https://my-clone.pages.dev`. Only listed addresses can use your relay.
+  - The site that shows MythOS must serve the whole folder from its root (`/scramjet`, `/controller`, `/sw.js`) over https (or localhost). A service worker can't run from a sub-folder like `user.github.io/repo/`, so use a custom domain or the root of a host.
+  - If an old copy of MythOS saved your old server address in Settings > Accounts, clear that box or it will keep pointing there.
+  - To get your own `*.onrender.com` name, change `name: windope` in `render.yaml` before you create the Blueprint.
 - `/sjt`, `/sjws`, `/px`, `/fc` and `/fav` refuse private and local addresses (127.x, 10.x, 192.168.x, 169.254.x, localhost, `*.internal` and so on), including when they are written as IP numbers. Set `PX_ALLOW_PRIVATE=1` only for local testing.
 - WebSockets need a host that passes HTTP upgrades through (Render, Replit and a plain Node run all do; some CDNs and free reverse proxies don't).
 

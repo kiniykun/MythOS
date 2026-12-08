@@ -1,4 +1,5 @@
-/* Set this to your MythOS server address, e.g. 'https://mythos.onrender.com'. Leave empty to use the same address the OS is loaded from. */
+/* Set this to YOUR MythOS server address, e.g. 'https://my-mythos.onrender.com'. Leave empty to use the same address the OS is loaded from.
+   Drift (Scramjet) sends its network requests to this server. If MythOS is hosted at a different address than the server, also put this site's address in SJ_ORIGINS on the server (see DEPLOY.md). */
 window.WINDOPE_SERVER='';
 /* Azure / Entra ID: paste the Application (client) ID of your app registration here (looks like 00000000-0000-0000-0000-000000000000). */
 window.WINDOPE_MS_CLIENT_ID='1953b565-703a-4a65-89b8-368703592cba';

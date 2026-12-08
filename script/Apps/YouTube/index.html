@@ -4,7 +4,7 @@
 html.light{--bg:#fff;--fg:#0f0f0f;--mut:#606060;--line:rgba(0,0,0,.1);--chip:rgba(0,0,0,.05);--chip-h:rgba(0,0,0,.1);--hover:rgba(0,0,0,.05);--card:#f2f2f2;--menu:#fff;--inp:#fff;--inpl:#ccc;--sbtn:#f8f8f8;--blue:#065fd4}
 *{box-sizing:border-box;margin:0;padding:0;outline:none;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}body{font:14px/20px var(--font);background:var(--bg);color:var(--fg);display:flex;flex-direction:column;overflow:hidden;-webkit-font-smoothing:antialiased}
-button,input,select{font:inherit;color:inherit}button{background:none;border:0;cursor:pointer}svg{display:block;fill:currentColor}
+button,input,select{font:inherit;color:inherit}button{background:none;border:0;cursor:pointer}svg{display:block;fill:currentColor}svg.st{fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 .hide{display:none!important}
 /* ---------- header ---------- */
 #top{height:56px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:var(--bg);position:relative;z-index:30}
@@ -191,23 +191,23 @@ function order(){var s=cfg('ytServer')||'auto';return s==='yt'?[YT]:s==='inv'?[I
 function run(m){var a=[].slice.call(arguments,1),L=order(),i=0,last;function go(){if(i>=L.length)return Promise.reject(last||new Error('No server answered'));var S=L[i++];if(!S[m])return go();return S[m].apply(S,a).then(function(r){return r},function(e){last=e;return go()})}return go()}
 /* ---------- icons ---------- */
 var IC={
-home:'<path d="M12 4.33l7 6.12V20h-4v-6H9v6H5v-9.55l7-6.12M12 3 4 10v11h6v-6h4v6h6V10l-8-7z"/>',
-homeF:'<path d="m12 3-8 7v11h6v-6h4v6h6V10z"/>',
-subs:'<path d="M10 18v-6l5 3-5 3zm7-14H7v1h10V4zm2 3H5v1h14V7zm3 3v12H2V10h20zM3 11v10h18V11H3z"/>',
-hist:'<path d="M14.97 16.95 10 13.87V7h2v5.76l4.03 2.49-1.06 1.7zM12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9-4.03-9-9-9m0-1c5.52 0 10 4.48 10 10s-4.48 10-10 10S2 17.52 2 12 6.48 2 12 2z"/>',
-later:'<path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9-4.03-9-9-9m0-1c5.52 0 10 4.48 10 10s-4.48 10-10 10S2 17.52 2 12 6.48 2 12 2zm3.97 14.95L11 13.87V7h1v6.36l4.53 2.82-.56.77z"/>',
-like:'<path d="M18.77 11h-4.23l1.52-4.94C16.38 5.03 15.54 4 14.38 4c-.58 0-1.14.24-1.52.65L7 11H3v10h4h1h9.43c1.06 0 1.98-.67 2.19-1.61l1.34-6c.27-1.19-.67-2.39-2.19-2.39zM7 20H4v-8h3v8zm12.98-6.83l-1.34 6c-.06.28-.43.5-.86.5H8v-8.61l5.6-6.06c.19-.2.46-.33.78-.33.55 0 .93.5.8 1.05L14.12 11H18.8c.57 0 1.07.57.98 1.17z"/>',
-likeF:'<path d="M3 11h3v10H3V11zm18.77-2c-.35-.58-.97-1-1.7-1h-5.52l1.51-4.94c.28-1-.46-2.06-1.48-2.06-.45 0-.88.18-1.2.5L7.5 8H7v13h10.43c.78 0 1.46-.5 1.7-1.2l2.6-7.2c.13-.4.07-.8-.11-1.1v-.5z"/>',
-live:'<path d="M9.01 14.99c-.87-.87-1.4-2.07-1.4-3.4s.53-2.53 1.4-3.4l-.7-.7A5.97 5.97 0 0 0 6.6 11.59c0 1.65.67 3.15 1.75 4.2l.66-.8zm5.98-6.8c.87.87 1.4 2.07 1.4 3.4s-.53 2.53-1.4 3.4l.7.7a5.97 5.97 0 0 0 1.71-4.1c0-1.65-.67-3.15-1.75-4.2l-.66.8zM12 10a1.6 1.6 0 1 0 0 3.2A1.6 1.6 0 0 0 12 10zM5.5 5.5A9.45 9.45 0 0 0 2.6 11.6c0 2.4.9 4.6 2.4 6.2l.7-.7A8.4 8.4 0 0 1 3.6 11.6c0-2.2.85-4.2 2.3-5.7l-.4-.4zm13 0-.4.4a8.4 8.4 0 0 1 2.3 5.7c0 2.2-.85 4.2-2.3 5.7l.7.7a9.45 9.45 0 0 0 2.4-6.4c0-2.3-.9-4.4-2.4-6.1z"/>',
-game:'<path d="M10 12H8v2H7v-2H5v-1h2V9h1v2h2v1zm7 .5c0 .83-.67 1.5-1.5 1.5s-1.5-.67-1.5-1.5.67-1.5 1.5-1.5 1.5.67 1.5 1.5zm2-3c0 .83-.67 1.5-1.5 1.5S16 10.33 16 9.5 16.67 8 17.5 8s1.5.67 1.5 1.5zM17.5 6H6.5C4.57 6 2.9 7.35 2.55 9.25l-.97 5.31C1.27 16.27 2.56 18 4.3 18c.7 0 1.38-.3 1.85-.82L8.6 14.5h6.8l2.45 2.68c.47.52 1.15.82 1.85.82 1.74 0 3.03-1.73 2.72-3.44l-.97-5.31C21.1 7.35 19.43 6 17.5 6zm3.6 8.2c.15.81-.45 1.8-1.4 1.8-.34 0-.67-.14-.9-.4l-2.8-3.1H8l-2.8 3.1c-.23.26-.56.4-.9.4-.95 0-1.55-.99-1.4-1.8l.97-5.31C3.07 7.9 4.22 7 5.5 7h13c1.28 0 2.43.9 2.63 1.89l.97 5.31z"/>',
-pod:'<path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm0-11c1.1 0 2 .9 2 2v6c0 1.1-.9 2-2 2s-2-.9-2-2V5c0-1.1.9-2 2-2zm5.3 8c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5.7c0 3.2 2.5 5.8 5.8 6.3V21h1v-3.7c3.3-.5 5.8-3.1 5.8-6.3h-1z"/>',
-music:'<path d="M12 4v10.28A3.99 3.99 0 0 0 9 14c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V8h5V4h-6zm-3 17c-1.65 0-3-1.35-3-3s1.35-3 3-3 3 1.35 3 3-1.35 3-3 3zm4-14V5h4v2h-4z"/>',
-movie:'<path d="M18 4v1h-2V4c0-.55-.45-1-1-1H9c-.55 0-1 .45-1 1v1H6V4H3v16h3v-1h2v1c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-1h2v1h3V4h-3zM8 18H6v-2h2v2zm0-4H6v-2h2v2zm0-4H6V8h2v2zm0-4H6V5h2v1zm10 12h-2v-2h2v2zm0-4h-2v-2h2v2zm0-4h-2V8h2v2zm0-4h-2V5h2v1z"/>',
-news:'<path d="M20 3H4v18h16V3zm-1 17H5V4h14v16zM7 7h10v1H7V7zm0 3h10v1H7v-1zm0 3h10v1H7v-1zm0 3h6v1H7v-1z"/>',
-sport:'<path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 1c1.9 0 3.65.66 5.03 1.76L12 8.6 6.97 4.76A8.9 8.9 0 0 1 12 3zM3 12c0-1.3.28-2.54.78-3.65l3.6 2.2-1.37 4.6-3.2.1A8.9 8.9 0 0 1 3 12zm4.6 7.6 1.4-4.5h6l1.4 4.5A8.9 8.9 0 0 1 12 21a8.9 8.9 0 0 1-4.4-1.4zm9.4-.4-1.4-4.6 3.6-2.5 3.2 2.5a9 9 0 0 1-5.4 4.6z"/>',
-learn:'<path d="M12 3 1 9l4 2.18v6L12 21l7-3.82v-6l2-1.09V17h1V9L12 3zm6.82 6L12 12.72 5.18 9 12 5.28 18.82 9zM17 16.45l-5 2.73-5-2.73v-3.73L12 15l5-2.28v3.73z"/>',
-sci:'<path d="M9 2v2h1v5.17l-5.6 9.3C3.6 19.8 4.5 21.5 6 21.5h12c1.5 0 2.4-1.7 1.6-3.03L14 9.17V4h1V2H9zm2 2h2v5.7l.15.25L16 14.5H8l2.85-4.55.15-.25V4z"/>',
-gear:'<path d="M12 9.5c1.38 0 2.5 1.12 2.5 2.5s-1.12 2.5-2.5 2.5-2.5-1.12-2.5-2.5 1.12-2.5 2.5-2.5m0-1C10.07 8.5 8.5 10.07 8.5 12s1.57 3.5 3.5 3.5 3.5-1.57 3.5-3.5-1.57-3.5-3.5-3.5zM13.22 3l.55 2.2.13.51.5.18c.61.23 1.19.56 1.72.98l.4.32.5-.14 2.17-.62 1.22 2.14-1.64 1.56-.37.36.09.51c.05.32.08.64.08.98s-.03.66-.09.98l-.09.51.37.35 1.65 1.57-1.22 2.14-2.17-.62-.5-.14-.4.32c-.53.43-1.11.76-1.72.98l-.5.18-.13.51-.54 2.21h-2.44l-.55-2.2-.13-.51-.5-.18a6.5 6.5 0 0 1-1.72-.98l-.4-.32-.5.14-2.17.62-1.22-2.14 1.64-1.56.37-.36-.09-.51A6.5 6.5 0 0 1 5.5 12c0-.34.03-.66.09-.98l.09-.51-.37-.35L3.67 8.59l1.22-2.14 2.17.62.5.14.4-.32c.53-.43 1.11-.76 1.72-.98l.5-.18.13-.51.54-2.21h2.37M14 2h-4l-.74 2.96c-.73.27-1.4.66-2 1.14l-2.92-.83-2 3.46 2.2 2.1c-.05.37-.07.75-.07 1.13s.03.76.07 1.13l-2.2 2.1 2 3.46 2.92-.83c.6.48 1.27.87 2 1.14L10 22h4l.74-2.96c.73-.27 1.4-.66 2-1.14l2.92.83 2-3.46-2.2-2.1c.05-.37.07-.75.07-1.13s-.03-.76-.07-1.13l2.2-2.1-2-3.46-2.92.83c-.6-.48-1.27-.87-2-1.14L14 2z"/>',
+home:'<path d="M3.5 11.2 12 4l8.5 7.2M5.8 9.6V20h4.4v-6h3.6v6h4.4V9.6"/>',
+homeF:'<path style="fill:currentColor" d="M12 3.6 3 11.3h2.4v9.1h5v-6h3.2v6h5v-9.1H21z"/>',
+subs:'<path d="M7 4.5h10M5 8h14"/><rect x="3.8" y="10.8" width="16.4" height="9" rx="2"/><path style="fill:currentColor" d="M10.4 13.2v4.4l3.9-2.2z"/>',
+hist:'<path d="M4.6 12a7.4 7.4 0 1 0 2.2-5.3"/><path d="M4.4 4.6v3.9h3.9M12 8v4.2l2.9 1.8"/>',
+later:'<circle cx="12" cy="12" r="8.2"/><path d="M12 7.4V12l3.1 1.9"/>',
+like:'<path d="M8.2 10.4V20H4.8a1 1 0 0 1-1-1v-7.6a1 1 0 0 1 1-1h3.4zM8.2 10.4l3.1-6c.3-.6.9-.9 1.5-.7 1 .3 1.6 1.3 1.4 2.3l-.7 3.7h5.2a2 2 0 0 1 2 2.4l-1.3 6.4a2 2 0 0 1-2 1.6H8.2"/>',
+likeF:'<path style="fill:currentColor" d="M8.2 10.4V20H4.8a1 1 0 0 1-1-1v-7.6a1 1 0 0 1 1-1h3.4zM8.2 10.4l3.1-6c.3-.6.9-.9 1.5-.7 1 .3 1.6 1.3 1.4 2.3l-.7 3.7h5.2a2 2 0 0 1 2 2.4l-1.3 6.4a2 2 0 0 1-2 1.6H8.2z"/>',
+live:'<path d="M7.9 7.9a5.9 5.9 0 0 0 0 8.2M16.1 7.9a5.9 5.9 0 0 1 0 8.2M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/><circle cx="12" cy="12" r="1.7" style="fill:currentColor"/>',
+game:'<path d="M7 7.6h10a4.5 4.5 0 0 1 4.4 3.6l.9 4.5a2.4 2.4 0 0 1-4.1 2.1l-1.7-2.2H7.5l-1.7 2.2a2.4 2.4 0 0 1-4.1-2.1l.9-4.5A4.5 4.5 0 0 1 7 7.6z"/><path d="M8.2 10.2v3.2M6.6 11.8h3.2"/><circle cx="15.4" cy="10.9" r=".9" style="fill:currentColor;stroke:none"/><circle cx="17.5" cy="12.8" r=".9" style="fill:currentColor;stroke:none"/>',
+pod:'<rect x="9" y="3.4" width="6" height="11" rx="3"/><path d="M5.8 11.4a6.2 6.2 0 0 0 12.4 0M12 17.6v3M9 20.6h6"/>',
+music:'<path d="M9 17.4V5.2l10-2v12.2"/><circle cx="6.3" cy="17.6" r="2.7"/><circle cx="16.3" cy="15.6" r="2.7"/>',
+movie:'<rect x="4" y="4" width="16" height="16" rx="1.6"/><path d="M8.5 4v16M15.5 4v16M4 9h4.5M4 15h4.5M15.5 9H20M15.5 15H20"/>',
+news:'<rect x="5" y="3.8" width="14" height="16.4" rx="1.6"/><path d="M8.5 8.4h7M8.5 12h7M8.5 15.6h4"/>',
+sport:'<path d="M8 4h8v5.2a4 4 0 0 1-8 0zM8 6H5v1.6A3 3 0 0 0 8 10.6M16 6h3v1.6a3 3 0 0 1-3 3M12 13.2V17M9.4 17h5.2M8.6 20.2h6.8"/>',
+learn:'<path d="M9.4 18.2h5.2M10.3 21h3.4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2v.4h5.2v-.4c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
+sci:'<path d="M9.4 3.6h5.2M10.4 3.6v5.7L5.3 18a2 2 0 0 0 1.7 3h10a2 2 0 0 0 1.7-3l-5.1-8.7V3.6M7.7 15h8.6"/>',
+gear:'<circle cx="12" cy="12" r="3.1"/><path d="M10.3 3.5h3.4l.5 2.1c.5.2 1 .5 1.5.8l2-.7 1.7 2.9-1.5 1.4c.1.6.1 1.2 0 1.8l1.5 1.4-1.7 2.9-2-.7c-.5.3-1 .6-1.5.8l-.5 2.1h-3.4l-.5-2.1c-.5-.2-1-.5-1.5-.8l-2 .7-1.7-2.9 1.5-1.4a6 6 0 0 1 0-1.8L4.6 8.5l1.7-2.9 2 .7c.5-.3 1-.6 1.5-.8z"/>',
 dn:'<path d="m12 16.5-6-6 .7-.7L12 15.1l5.3-5.3.7.7-6 6z"/>',up:'<path d="m18 15.5-.7.7L12 10.9l-5.3 5.3-.7-.7 6-6 6 6z"/>',
 right:'<path d="m9.4 18.4-.7-.7 5.6-5.7-5.6-5.7.7-.7 6.4 6.4-6.4 6.4z"/>',left:'<path d="m14.6 18.4-6.4-6.4 6.4-6.4.7.7-5.6 5.7 5.6 5.7-.7.7z"/>',
 share:'<path d="M15 5.63 20.66 12 15 18.37V14h-1c-3.96 0-7.14 1-9.75 3.09 1.84-4.07 5.11-6.4 9.89-7.1l.86-.13V5.63M14 3v6C6.22 10.13 3.11 15.33 2 21c2.78-3.97 6.44-6.05 12-6v6l9-9-9-9z"/>',
@@ -215,7 +215,8 @@ save:'<path d="M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2zm0 15-
 dl:'<path d="M17 18v1H6v-1h11zm-.5-6.6-.7-.7-3.8 3.7V4h-1v10.4l-3.8-3.8-.7.7 5 5 5-5z"/>',
 sea:'<path d="m20.87 20.17-5.59-5.59A6.96 6.96 0 0 0 17 10c0-3.87-3.13-7-7-7s-7 3.13-7 7 3.13 7 7 7c1.66 0 3.18-.58 4.38-1.54l5.59 5.59.9-.88zM10 16c-3.31 0-6-2.69-6-6s2.69-6 6-6 6 2.69 6 6-2.69 6-6 6z"/>',
 x:'<path d="m12.7 12 6.6 6.6-.7.7-6.6-6.6-6.6 6.6-.7-.7 6.6-6.6-6.6-6.6.7-.7 6.6 6.6 6.6-6.6.7.7z"/>'};
-function svg(n,s){return'<svg viewBox="0 0 24 24"'+(s?' style="'+s+'"':'')+'>'+IC[n]+'</svg>'}
+var STK=['home', 'homeF', 'subs', 'hist', 'later', 'like', 'likeF', 'live', 'game', 'pod', 'music', 'movie', 'news', 'sport', 'learn', 'sci', 'gear'];
+function svg(n,s){return'<svg viewBox="0 0 24 24"'+(STK.indexOf(n)>-1?' class="st"':'')+(s?' style="'+s+'"':'')+'>'+IC[n]+'</svg>'}
 /* ---------- view plumbing ---------- */
 var view={kind:'home'},navStack=[],chipsOn=0,feed=null,ptok=0,loading=false;
 var app=$('app'),main=$('main');
@@ -325,17 +326,22 @@ function renderSubs(){var l=subs();
 function addHist(v){var h=ls('yt_hist').filter(function(x){return x.id!==v.id});h.unshift(slim(v));lsSet('yt_hist',h.slice(0,60))}
 function inList(k,id){return ls(k).some(function(x){return x.id===id})}
 function toggleList(k,v){var l=ls(k),i=l.findIndex(function(x){return x.id===v.id});if(i>=0)l.splice(i,1);else l.unshift(slim(v));lsSet(k,l);return i<0}
-function cobaltBase(){return String(cfg('ytCobaltUrl')||'https://api.cobalt.tools').trim().replace(/\/+$/,'')}
-function cobalt(id){var key=String(cfg('ytCobaltKey')||'').trim(),q=String(cfg('ytCobaltQ')||'1080'),h={'Accept':'application/json','Content-Type':'application/json'};if(key)h['Authorization']='Api-Key '+key;
+function cobaltBase(){return String(cfg('ytCobaltUrl')||'https://xenon.zone').trim().replace(/\/+$/,'')}
+function srvBase(){var o='';try{o=P.serverBase()}catch(e){o=''}if(!o&&/^https?:$/.test(P.location.protocol))o=P.location.origin;return String(o||'').replace(/\/+$/,'')}
+/* Asks the MythOS server (/api/cobalt): it tries xenon.zone, then cjs.nz, so the browser never hits CORS or Google. */
+function cobaltSrv(id,mode){var o=srvBase();if(!o)return Promise.reject(new Error('no server'));var c=new AbortController(),t=setTimeout(function(){c.abort()},45000);
+ return fetch(o+'/api/cobalt',{method:'POST',headers:{'Accept':'application/json','Content-Type':'application/json'},signal:c.signal,body:JSON.stringify({url:'https://www.youtube.com/watch?v='+id,downloadMode:mode||'auto',videoQuality:String(cfg('ytCobaltQ')||'1080')})}).then(function(r){clearTimeout(t);return r.json().catch(function(){throw new Error('The MythOS server sent a reply that isn’t valid ('+r.status+')')})},function(e){clearTimeout(t);throw new Error(e&&e.name==='AbortError'?'Cobalt took too long to answer':'Couldn’t reach the MythOS server')}).then(function(j){if(j&&j.ok&&j.url)return{url:j.url,name:j.filename||id+(mode==='audio'?'.mp3':'.mp4')};throw new Error((j&&j.error)||'Cobalt couldn’t get this video')})}
+function cobalt(id,mode){return cobaltSrv(id,mode).catch(function(e){if(!/no server|reach the MythOS server/i.test(e.message))throw e;return cobaltDirect(id,mode)})}
+function cobaltDirect(id,mode){var key=String(cfg('ytCobaltKey')||'').trim(),q=String(cfg('ytCobaltQ')||'1080'),h={'Accept':'application/json','Content-Type':'application/json'};if(key)h['Authorization']='Api-Key '+key;
  var c=new AbortController(),t=setTimeout(function(){c.abort()},25000);
- return fetch(cobaltBase()+'/',{method:'POST',headers:h,signal:c.signal,body:JSON.stringify({url:'https://www.youtube.com/watch?v='+id,videoQuality:q,youtubeVideoCodec:'h264',audioFormat:'mp3',downloadMode:'auto',filenameStyle:'basic'})}).then(function(r){clearTimeout(t);return r.json().catch(function(){throw new Error('Cobalt sent a reply that isn’t valid ('+r.status+')')})},function(e){clearTimeout(t);throw new Error(e&&e.name==='AbortError'?'Cobalt took too long to answer':'Couldn’t reach the cobalt server')}).then(function(j){
+ return fetch(cobaltBase()+'/',{method:'POST',headers:h,signal:c.signal,body:JSON.stringify({url:'https://www.youtube.com/watch?v='+id,videoQuality:q,youtubeVideoCodec:'h264',audioFormat:'mp3',downloadMode:mode==='audio'?'audio':'auto',filenameStyle:'basic'})}).then(function(r){clearTimeout(t);return r.json().catch(function(){throw new Error('Cobalt sent a reply that isn’t valid ('+r.status+')')})},function(e){clearTimeout(t);throw new Error(e&&e.name==='AbortError'?'Cobalt took too long to answer':'Couldn’t reach the cobalt server')}).then(function(j){
   if(j.status==='tunnel'||j.status==='redirect')return{url:j.url,name:j.filename||id+'.mp4'};
   if(j.status==='picker'){var p=(j.picker||[]).filter(function(x){return x.type==='video'})[0]||(j.picker||[])[0];if(p&&p.url)return{url:p.url,name:id+'.mp4'}}
   var code=(j.error&&j.error.code)||'';
   if(/auth|jwt|key/i.test(code))throw new Error('This cobalt server needs an API key. Add one in Settings.');
   if(/rate|limit/i.test(code))throw new Error('Cobalt is rate limited right now');
   throw new Error(code?'Cobalt: '+code.replace(/^error\.api\./,''):'Cobalt couldn’t get this video')})}
-function chocoUrl(id){var t=String(cfg('ytChocoUrl')||'https://yt.chocolatemoo53.com/watch?v={id}');return t.indexOf('{id}')>=0?t.split('{id}').join(encodeURIComponent(id)):t.replace(/\/+$/,'')+'/watch?v='+encodeURIComponent(id)}
+function chocoUrl(id){var t=String(cfg('ytChocoUrl')||'');if(!t||/chocolatemoo53\.com\/watch\?v=\{id\}\s*$/i.test(t))t='https://yt.chocolatemoo53.com/embed/{id}';/* its embed address is /embed/<id>; /watch?v= is the full page, which can't play inside a frame */return t.indexOf('{id}')>=0?t.split('{id}').join(encodeURIComponent(id)):t.replace(/\/+$/,'')+'/embed/'+encodeURIComponent(id)}
 function pref(){var p=cfg('ytPlayer');return p==='choco'||p==='yt'?p:'cobalt'}
 var resolved={};
 function mountPlayer(box,id,my){
@@ -398,9 +404,9 @@ function openSet(){var ov=$('ov');
  '<div class="dr"><div><b>Player</b><small>Cobalt is the main player, Chocolatemoo the backup, YouTube the last try.</small></div><select id="s_pl">'+opts([['cobalt','Cobalt'],['choco','Chocolatemoo'],['yt','YouTube (last resort)']],pref())+'</select></div>'+
  '<div class="dr"><div><b>Switch automatically</b><small>If Cobalt fails, play with Chocolatemoo instead</small></div><button class="tg'+(cfg('ytFallback')==='off'?'':' on')+'" id="s_fb"></button></div>'+
  '<div class="dr"><div><b>Cobalt quality</b><small>Higher takes longer to start</small></div><select id="s_q">'+opts([['360','360p'],['480','480p'],['720','720p'],['1080','1080p'],['1440','1440p'],['max','Highest']],cfg('ytCobaltQ')||'1080')+'</select></div>'+
- '<div class="dr col"><div><b>Cobalt API</b><small>The server that fetches the video</small></div><input id="s_cu" placeholder="https://api.cobalt.tools" value="'+esc(cfg('ytCobaltUrl')||'https://api.cobalt.tools')+'"></div>'+
+ '<div class="dr col"><div><b>Cobalt API</b><small>The server that fetches the video</small></div><input id="s_cu" placeholder="https://xenon.zone" value="'+esc(cfg('ytCobaltUrl')||'https://xenon.zone')+'"></div>'+
  '<div class="dr col"><div><b>Cobalt API key</b><small>Only needed if your cobalt server asks for one</small></div><input id="s_ck" type="password" placeholder="Optional" value="'+esc(cfg('ytCobaltKey')||'')+'"></div>'+
- '<div class="dr col"><div><b>Chocolatemoo address</b><small>{id} becomes the video id</small></div><input id="s_ch" value="'+esc(cfg('ytChocoUrl')||'https://yt.chocolatemoo53.com/watch?v={id}')+'"></div>'+
+ '<div class="dr col"><div><b>Chocolatemoo address</b><small>{id} becomes the video id</small></div><input id="s_ch" value="'+esc(cfg('ytChocoUrl')&&!/chocolatemoo53\.com\/watch\?v=\{id\}\s*$/i.test(cfg('ytChocoUrl'))?cfg('ytChocoUrl'):'https://yt.chocolatemoo53.com/embed/{id}')+'"></div>'+
  '<div class="dgt">Browsing</div>'+
  '<div class="dr"><div><b>Data source</b><small>Where search results and video info come from</small></div><select id="s_sv">'+opts([['auto','Automatic'],['yt','YouTube'],['nk','YouTube (no key)'],['inv','Invidious'],['piped','Piped']],cfg('ytServer')||'auto')+'</select></div>'+
  '<div class="dr"><div><b>Region</b><small>Used for trending videos</small></div><select id="s_rg">'+opts(RG,REG())+'</select></div>'+

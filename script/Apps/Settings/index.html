@@ -331,7 +331,7 @@ function show(){var s=U.state,r=s.remote||{},c=U.current;$('upCur').textContent=
  else{$('upT').textContent='Software update';$('upS').textContent='Press “Check for updates”.'}}
 $('upChk').onclick=function(){U.check(true).then(show);show()};$('upGo').onclick=function(){$('upGo').disabled=true;U.install()};
 $('upUrl').value=cfg.updateUrl||'';$('upUrl').onchange=function(){save('updateUrl',this.value.trim())};
-P.addEventListener('osupdate',show);window.addEventListener('unload',function(){try{P.removeEventListener('osupdate',show)}catch(e){}});
+P.addEventListener('osupdate',show);window.addEventListener('pagehide',function(){try{P.removeEventListener('osupdate',show)}catch(e){}});
 show();if(U.state.state==='idle'||!U.state.checked)U.check(false).then(show)})();
 
 (function(){var e=document.getElementById('srvUrl');if(!e)return;e.value=cfg.serverUrl||'';e.onchange=function(){save('serverUrl',this.value.trim())}})();

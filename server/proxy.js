@@ -169,13 +169,25 @@ function handle(req, res) {
    Scramjet runs in the browser and rewrites pages there; it only needs something to make the real network requests.
    The browser POSTs  [4-byte length][JSON {u,m,h:[[name,value]]}][request body]  and gets back
    [4-byte length][JSON {s,t,h:[[name,value]]}][response body, already decompressed]. Redirects are NOT followed here (Scramjet does that). */
+/* Who may use /sjt and /sjws from a browser: this server's own address, plus any site listed in SJ_ORIGINS
+   (comma separated, like https://my-site.com,https://my-clone.pages.dev). Anything else is refused, so nobody else can borrow your relay. */
+function sjOrigin(req) {
+  let o = '';
+  try { o = new URL(req.headers.origin || req.headers.referer || '').origin.toLowerCase(); } catch (e) { return ''; }
+  let same = false;
+  try { same = new URL(o).host.toLowerCase() === String(req.headers.host || '').toLowerCase(); } catch (e) {}
+  if (same) return o;
+  const ok = String(process.env.SJ_ORIGINS || '').split(',').map(x => x.trim().replace(/\/+$/, '').toLowerCase()).filter(Boolean);
+  return ok.indexOf(o) > -1 ? o : '';
+}
 const SJ_DROP = new Set(['host', 'connection', 'content-length', 'accept-encoding', 'transfer-encoding', 'keep-alive', 'upgrade', 'te', 'proxy-connection']);
 function sjt(req, res) {
-  const fail = (c, m) => { if (res.headersSent) return res.end(); res.writeHead(c, { 'Content-Type': 'text/plain' }); res.end(m); };
+  const org = sjOrigin(req);
+  const cors = org ? { 'Access-Control-Allow-Origin': org, 'Vary': 'Origin' } : { 'Vary': 'Origin' };
+  const fail = (c, m) => { if (res.headersSent) return res.end(); res.writeHead(c, Object.assign({ 'Content-Type': 'text/plain' }, cors)); res.end(m); };
+  if (req.method === 'OPTIONS' && org) { res.writeHead(204, Object.assign({ 'Access-Control-Allow-Methods': 'POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' }, cors)); return res.end(); }
   if (req.method !== 'POST') return fail(405, 'POST only');
-  let okRef = false;
-  try { const o = req.headers.origin || req.headers.referer || ''; okRef = new URL(o).host === req.headers.host; } catch (e) {}
-  if (!okRef) return fail(403, 'Open this through the Drift browser.');
+  if (!org) { if (!res.headersSent) { res.writeHead(403, { 'Content-Type': 'text/plain', 'Access-Control-Allow-Origin': '*', 'Vary': 'Origin' }); res.end('This site is not allowed to use this server. Add its address to SJ_ORIGINS on the server.'); } return; }
   const chunks = []; let size = 0, dead = false;
   req.on('data', c => { size += c.length; if (size > MAX_REQ) { dead = true; req.destroy(); } else chunks.push(c); });
   req.on('end', () => {
@@ -202,7 +214,7 @@ function sjt(req, res) {
         pairs.push([r.rawHeaders[i], r.rawHeaders[i + 1]]);
       }
       const head = Buffer.from(JSON.stringify({ s: r.statusCode, t: r.statusMessage || '', h: pairs })), len = Buffer.alloc(4); len.writeUInt32BE(head.length);
-      res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+      res.writeHead(200, Object.assign({ 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }, cors));
       res.write(Buffer.concat([len, head]));
       let out = r;
       try {
@@ -232,8 +244,7 @@ let wsOpen = 0;
 function sjws(req, socket, head) {
   const bad = (code, msg) => { try { socket.end('HTTP/1.1 ' + code + ' ' + msg + '\r\nConnection: close\r\nContent-Length: 0\r\n\r\n'); } catch (e) { socket.destroy(); } };
   socket.on('error', () => {});
-  let okRef = false; try { okRef = new URL(req.headers.origin || '').host === req.headers.host; } catch (e) {}
-  if (!okRef) return bad(403, 'Forbidden');
+  if (!sjOrigin({ headers: { origin: req.headers.origin || '', host: req.headers.host } })) return bad(403, 'Forbidden');
   const key = String(req.headers['sec-websocket-key'] || '');
   if (String(req.headers.upgrade || '').toLowerCase() !== 'websocket' || !key) return bad(400, 'Bad Request');
   let target, extra = [];
@@ -433,8 +444,8 @@ function favicon(req, res) {
   let h = ''; try { h = (new URL(req.url, 'http://x').searchParams.get('h') || '').toLowerCase().replace(/^www\./, ''); } catch (e) {}
   if (!/^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$/.test(h) || h.indexOf('.') < 0 || net.isIP(h)) { res.writeHead(400); return res.end(); }
   const send = o => {
-    if (!o) { res.writeHead(404, { 'Cache-Control': 'public, max-age=600' }); return res.end(); }
-    res.writeHead(200, { 'Content-Type': o.type, 'Content-Length': o.body.length, 'Cache-Control': 'public, max-age=604800', 'X-Content-Type-Options': 'nosniff' }); res.end(o.body);
+    if (!o) { res.writeHead(404, { 'Cache-Control': 'public, max-age=600', 'Access-Control-Allow-Origin': '*' }); return res.end(); }
+    res.writeHead(200, { 'Content-Type': o.type, 'Content-Length': o.body.length, 'Cache-Control': 'public, max-age=604800', 'X-Content-Type-Options': 'nosniff', 'Access-Control-Allow-Origin': '*' }); res.end(o.body);
   };
   const hit = FAVMEM.get(h); if (hit && hit.t > Date.now()) return send(hit.o);
   const c = ['https://' + h + '/favicon.ico', 'https://icons.duckduckgo.com/ip3/' + h + '.ico', 'https://www.google.com/s2/favicons?sz=128&domain=' + encodeURIComponent(h)];

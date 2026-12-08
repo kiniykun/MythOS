@@ -290,7 +290,7 @@ function render(){
 var atPC=false;
 function thisPC(){atPC=true;var m=$('main');m.className='main grid';m.innerHTML='';$('path').innerHTML='<span>This PC</span>';sel=null;
  function it(ic,nm,fn){var d=document.createElement('div');d.className='it';d.innerHTML='<span class="ic">'+ic+'</span><span class="nm">'+esc(nm)+'</span>';d.ondblclick=fn;m.appendChild(d)}
- Object.keys(root.c).forEach(function(k){it((k==='Recycle Bin'?'<img src="../../../Icons/bin.png" alt="" style="width:100%;height:100%;object-fit:contain">':SVG[NAVI[k]||'folder']),k,function(){go([k])})});
+ Object.keys(root.c).forEach(function(k){it((k==='Recycle Bin'?'<img src="../../../Icons/bin.png" alt="" style="width:20px;height:20px;object-fit:contain">':SVG[NAVI[k]||'folder']),k,function(){go([k])})});
  it(SVG.pc,'Local Disk (C:)',function(){go(['Documents'])});
  $('cnt').textContent=Object.keys(root.c).length+' folders';$('selInfo').textContent='';
  ['bRest','bEmpty'].forEach(function(i){$(i).style.display='none'});['bNewF','bNewT','bCut','bPaste','bRen','bUp','bDev'].forEach(function(i){$(i).style.display='flex'});

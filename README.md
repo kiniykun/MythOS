@@ -2,6 +2,10 @@
 
 A full desktop experience that lives in your browser. Grand Opening edition.
 
+## YouTube audio and video (Cobalt)
+
+The server has a `POST /api/cobalt` route. Send `{ "url": "<YouTube link>", "downloadMode": "audio" | "auto" }` and it returns `{ ok, url, filename }`, a direct stream/download link. It asks https://xenon.zone first and falls back to https://cjs.nz, so the browser never hits CORS or Google. The Music and YouTube apps use it when a YouTube link is pasted or played. Set `COBALT_API_KEY` if your cobalt server needs one. Needs Node 18 or newer.
+
 ## Features
 
 - A polished first-run setup with light and dark looks and your own accent colour

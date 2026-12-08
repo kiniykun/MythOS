@@ -16,3 +16,5 @@ services:
         sync: false
       - key: ADMIN_KEY
         generateValue: true
+      - key: SJ_ORIGINS
+        sync: false
