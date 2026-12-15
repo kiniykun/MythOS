@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Loading game…</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font:15px system-ui,sans-serif;color:#fff}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+#m{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;z-index:2;background:#000;transition:opacity .4s}
+#m.off{opacity:0;pointer-events:none}#m b{display:block;font-size:18px;margin-bottom:6px}#m span{opacity:.7}
+.sp{width:34px;height:34px;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:s .8s linear infinite;margin:0 auto 14px}@keyframes s{to{transform:rotate(360deg)}}
+</style></head><body>
+<div id="m"><div><div class="sp" id="sp"></div><b id="mt">Loading…</b><span id="ms"></span></div></div>
+<iframe id="f" title="Game" allow="cross-origin-isolated *; gamepad *; autoplay *; fullscreen *; pointer-lock *; keyboard-map *; clipboard-read *; clipboard-write *; microphone *; camera *; accelerometer *; gyroscope *; screen-wake-lock *" allowfullscreen></iframe>
+<script>
+/* A real browser window for a game. It is loaded from the MythOS server itself, so the game reaches the internet through that server:
+   Scramjet (service worker + /sjt relay) for the games that need it, the server's /px proxy for sites that refuse to be framed, and a plain frame for everything else. */
+(function(){
+var q=new URLSearchParams(location.search),name=(q.get('n')||'Game').slice(0,80),raw=q.get('u')||'',f=document.getElementById('f'),m=document.getElementById('m');
+document.title=name;document.getElementById('mt').textContent='Loading '+name+'…';
+function say(t,s,err){document.getElementById('mt').textContent=t;document.getElementById('ms').textContent=s||'';if(err)document.getElementById('sp').style.display='none'}
+function ready(){m.classList.add('off');try{f.focus()}catch(e){}}
+f.addEventListener('load',function(){if(f.src&&f.src!=='about:blank')ready()});
+var url;try{url=new URL(raw,location.href);if(!/^https?:$/.test(url.protocol))throw 0}catch(e){say('This game has no valid address.','',1);return}
+url=url.href;
+function host(u){try{return new URL(u).hostname}catch(e){return''}}
+var must=false,useSj=/(^|\.)githack\.com$/i.test(host(url));
+function sjMakeTransport(origin){
+ function sjStream(r,first){return new ReadableStream({start:function(c){if(first&&first.length)c.enqueue(first)},pull:function(c){return r.read().then(function(x){if(x.done)c.close();else c.enqueue(x.value)})},cancel:function(){try{r.cancel()}catch(e){}}})}
+ function SjTransport(){this.ready=true}
+ SjTransport.prototype.init=function(){return Promise.resolve()};
+ SjTransport.prototype.meta=function(){return 0};
+ SjTransport.prototype.request=function(remote,method,body,headers,signal){
+  return Promise.resolve(body&&typeof body.getReader==='function'?new Response(body).arrayBuffer():body).then(function(b){
+   var hs=headers instanceof Headers?Array.from(headers.entries()):Array.isArray(headers)?headers:Object.keys(headers||{}).map(function(k){return[k,headers[k]]});
+   var m=new TextEncoder().encode(JSON.stringify({u:String(remote),m:method,h:hs})),bb=b?new Uint8Array(b.buffer||b,b.byteOffset||0,b.byteLength):new Uint8Array(0),buf=new Uint8Array(4+m.length+bb.length);
+   new DataView(buf.buffer).setUint32(0,m.length);buf.set(m,4);buf.set(bb,4+m.length);
+   return fetch(origin+'/sjt',{method:'POST',body:buf,signal:signal||undefined,cache:'no-store'})}).then(function(r){
+   if(!r.ok||!r.body)return r.text().then(function(t){throw new Error(t||'Request failed')});
+   var rd=r.body.getReader(),have=new Uint8Array(0);
+   function more(){return rd.read().then(function(x){if(x.done)throw new Error('Connection closed');var n=new Uint8Array(have.length+x.value.length);n.set(have);n.set(x.value,have.length);have=n;return ready()})}
+   function ready(){if(have.length<4)return more();var n=new DataView(have.buffer,have.byteOffset).getUint32(0);if(have.length<4+n)return more();
+    var meta=JSON.parse(new TextDecoder().decode(have.subarray(4,4+n))),rest=have.subarray(4+n);
+    return{body:sjStream(rd,rest),headers:meta.h,status:meta.s,statusText:meta.t}}
+   return ready()})};
+ SjTransport.prototype.connect=function(url,protocols,hdrs,onopen,onmsg,onclose,onerror){
+  var ws,none=[function(){},function(){}];
+  try{
+   var keep={'user-agent':1,origin:1,cookie:1},pairs=[],src=hdrs instanceof Headers?Array.from(hdrs.entries()):Array.isArray(hdrs)?hdrs:Object.keys(hdrs||{}).map(function(k){return[k,hdrs[k]]});
+   src.forEach(function(p){if(keep[String(p[0]).toLowerCase()])pairs.push([String(p[0]),String(p[1])])});
+   var b64=btoa(unescape(encodeURIComponent(JSON.stringify(pairs)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+   ws=new WebSocket(origin.replace(/^http/,'ws')+'/sjws?u='+encodeURIComponent(String(url))+'&h='+b64,protocols&&protocols.length?protocols:undefined)
+  }catch(e){setTimeout(function(){onerror(String(e&&e.message||e))},0);return none}
+  ws.binaryType='arraybuffer';
+  ws.onopen=function(){onopen(ws.protocol,ws.extensions)};
+  ws.onmessage=function(e){onmsg(e.data)};
+  ws.onclose=function(e){onclose(e.code,e.reason)};
+  ws.onerror=function(){onerror('WebSocket connection failed')};
+  return[function(d){if(ws.readyState===1)ws.send(d)},function(code,reason){try{ws.close(code,reason)}catch(e){try{ws.close()}catch(x){}}}]};
+ return SjTransport}
+function sjLoad(src){return new Promise(function(ok,no){var s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=function(){no(new Error('load '+src))};document.head.appendChild(s)})}
+function sjStart(){
+ if(!('serviceWorker' in navigator))return Promise.reject(new Error('This browser has service workers turned off.'));
+ return fetch('/api/health',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(!j||j.service!=='windope')throw new Error('not a MythOS server')})
+ .then(function(){return sjLoad('/scramjet/scramjet.js')}).then(function(){return sjLoad('/controller/controller.api.js')})
+ .then(function(){return navigator.serviceWorker.register('/sw.js',{scope:'/'})}).then(function(){return navigator.serviceWorker.ready})
+ .then(function(reg){return new Promise(function(ok){if(navigator.serviceWorker.controller)return ok();var t=setTimeout(ok,4000);navigator.serviceWorker.addEventListener('controllerchange',function(){clearTimeout(t);ok()},{once:true})}).then(function(){return navigator.serviceWorker.controller||reg.active})})
+ .then(function(w){if(!w)throw new Error('The Scramjet service worker did not start.');var T=sjMakeTransport(location.origin);var c=new $scramjetController.Controller({serviceworker:w,transport:new T()});return c.wait().then(function(){var fr=c.createFrame(f);fr.go(url)})})}
+function plain(){
+ if(new URL(url).origin===location.origin){f.src=url;return}
+ var t=setTimeout(function(){f.src=url},4000),ac=typeof AbortController==='function'?new AbortController():null;if(ac)setTimeout(function(){ac.abort()},4000);
+ fetch('/fc?u='+encodeURIComponent(url),ac?{signal:ac.signal}:{}).then(function(r){return r.json()}).then(function(j){clearTimeout(t);f.src=(j&&j.embed===false)?'/px?u='+encodeURIComponent(url):url},function(){clearTimeout(t);f.src=url})}
+if(useSj)sjStart().catch(function(e){console.warn(e);if(must)say(name+' needs Scramjet','The MythOS server couldn\u2019t start it ('+(e&&e.message||'unknown error')+'). Close this window and try again.',1);else plain()});
+else plain();
+})();
+</script></body></html>

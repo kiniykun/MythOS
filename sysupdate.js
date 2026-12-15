@@ -8,23 +8,20 @@ var CUR=window.OS_VERSION||{version:'1.3.0',build:5},KEY='mythos_build',VK='myth
 /* remember which build this browser last ran (no prompt, no screen) */
 try{localStorage.setItem(KEY,String(CUR.build));localStorage.setItem(VK,CUR.version)}catch(e){}
 
-var CSS='#osi{position:fixed;inset:0;z-index:2147483000;background:#0c0d0f;color:#eceef0;display:flex;align-items:center;justify-content:center;'
+var CSS='#osi{position:fixed;inset:0;z-index:2147483000;background:#000;color:#eceef0;display:flex;align-items:center;justify-content:center;'
 +'font-family:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;opacity:0;transition:opacity .35s ease;cursor:default;-webkit-user-select:none;user-select:none}'
 +'#osi.on{opacity:1}'
-+'#osi .bx{width:min(360px,86vw);text-align:center}'
-+'#osi img{width:60px;height:60px;display:block;margin:0 auto 26px;object-fit:contain}'
-+'#osi h1{font-size:21px;font-weight:600;letter-spacing:-.01em;margin:0 0 6px}'
-+'#osi .sb{font-size:14px;color:#9aa1a8;margin:0 0 30px;min-height:1.3em}'
-+'#osi .tr{height:4px;border-radius:2px;background:#25282c;overflow:hidden}'
-+'#osi .fl{height:100%;width:0;border-radius:2px;background:var(--accent,#4cc2ff);transition:width .25s ease}'
-+'#osi .rw{display:flex;justify-content:space-between;margin-top:10px;font-size:12.5px;color:#9aa1a8;font-variant-numeric:tabular-nums}'
-+'#osi .ft{margin-top:38px;font-size:12.5px;color:#6d747b;line-height:1.5}'
++'#osi .bx{position:absolute;inset:0}'
++'#osi img{position:absolute;left:50%;top:50%;width:130px;height:130px;transform:translate(-50%,-50%)}'
++'#osi h1,#osi .sb,#osi .rw,#osi .ft{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}'
++'#osi .tr{position:absolute;left:50%;bottom:10vh;width:min(234px,60vw);height:6px;transform:translateX(-50%);border-radius:3px;background:#2a2a2a;overflow:hidden}'
++'#osi .fl{height:100%;width:0;background:#d6d6d6;transition:width .25s ease}'
 ;
 
 function make(){
  var st=document.createElement('style');st.id='osi-css';st.textContent=CSS;document.head.appendChild(st);
  var o=document.createElement('div');o.id='osi';o.setAttribute('role','alertdialog');o.setAttribute('aria-label','Installing MythOS update');
- o.innerHTML='<div class="bx"><img src="Icons/gem.png" alt=""><h1 id="osiT">Updating MythOS</h1><p class="sb" id="osiS"></p>'
+ o.innerHTML='<div class="bx"><img src="Icons/boot/ball.gif" alt=""><h1 id="osiT">Updating MythOS</h1><p class="sb" id="osiS"></p>'
   +'<div class="tr"><div class="fl" id="osiF"></div></div><div class="rw"><span id="osiD">Getting ready</span><span id="osiP">0%</span></div>'
   +'<p class="ft">Keep this tab open. Your files, apps and settings are kept.</p></div>';
  document.body.appendChild(o);

@@ -87,7 +87,9 @@ function init(){hot=document.createElement('div');hot.id='tb-hot';document.body.
  document.addEventListener('pointerdown',function(){if(root.classList.contains('tb-auto'))later()},true);
  /* keep it up while Start, the app list, quick settings or a menu is open */
  setInterval(function(){if(root.classList.contains('tb-auto')&&root.classList.contains('tb-hide')&&menusOpen())show()},300);
- setInterval(function(){if(want()!==root.classList.contains('tb-auto'))applyTaskbar();if(root.classList.contains('xb-intro')&&!document.getElementById('win-xbox'))root.classList.remove('xb-intro')},300);
+ setInterval(function(){if(want()!==root.classList.contains('tb-auto'))applyTaskbar();if(root.classList.contains('xb-intro')&&!document.getElementById('win-xbox'))root.classList.remove('xb-intro');
+ /* Xyth's performance mode hides every other app while a game runs. It must only last while Xyth is open and on screen: if Xyth is closed or minimized (even mid-game) give the other apps back, or they stay black until a reload */
+ if(root.classList.contains('xb-perf')&&!document.querySelector('#win-xbox:not(.minimized):not(.closing)'))root.classList.remove('xb-perf')},300);
  applyTaskbar()}
 if(document.body)init();else document.addEventListener('DOMContentLoaded',init)
 })();
@@ -153,10 +155,13 @@ if(N.mediaDevices&&N.mediaDevices.enumerateDevices&&N.mediaDevices.addEventListe
 })();
 
 
-/* Store apps that are behind: tell the user once the desktop is up */
-(function(){function tellUpdates(){try{if(!window.MythosApps||!MythosApps.updatable)return;var u=MythosApps.updatable();u.forEach(function(id,i){setTimeout(function(){try{showNotification('Update needed',(APPS[id]&&APPS[id].title||id)+' needs to be updated. Open the MythOS Store, then Updates, and press Update.')}catch(e){}},i*1800)})}catch(e){}}
+/* Store apps that are behind: ask the server what changed, then tell the user once per change */
+(function(){var told={};
+function tellUpdates(){try{if(!window.MythosApps||!MythosApps.updatable)return;var u=MythosApps.updatable().filter(function(id){var k=id+':'+(MythosApps.latestRev(id)||MythosApps.latest(id));if(told[k])return false;told[k]=1;return true});u.forEach(function(id,i){setTimeout(function(){try{showNotification('Update needed',(APPS[id]&&APPS[id].title||id)+' needs to be updated. Open the MythOS Store, then Updates, and press Update.')}catch(e){}},i*1800)})}catch(e){}}
+function look(){try{if(window.MythosApps&&MythosApps.check)MythosApps.check().then(tellUpdates);else tellUpdates()}catch(e){}}
 window.OSTellAppUpdates=tellUpdates;
-var w=window.__osUpd||Promise.resolve();w.then(function(){setTimeout(tellUpdates,9000)})})();
+var w=window.__osUpd||Promise.resolve();w.then(function(){setTimeout(look,9000)});
+setInterval(look,3*3600*1000);window.addEventListener('online',function(){setTimeout(look,2000)})})();
 
 
 /* =====================  TASKBAR SEARCH  =====================

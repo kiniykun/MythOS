@@ -9,4 +9,3 @@ window.WINDOPE_MS_TENANT='common';
 /* Jamendo client ID for the Music app (a public ID, safe in the browser). People can still set their own in the Music app's Settings. */
 window.JAMENDO_CLIENT_ID='9d329704';
 
-/* Assistant: the AI key is NOT stored here. Set AI_KEY, AI_BASE and AI_MODEL as environment variables on the server (see DEPLOY.md). */

@@ -19,6 +19,7 @@ button:hover{filter:brightness(1.1)}button:active{opacity:.85}
 .err,.ld{display:none}.ov.e .err{display:block}.ov:not(.e) .ld{display:block}
 </style></head><body>
 <iframe id="f" title="Roblox" allow="autoplay; fullscreen; encrypted-media; gamepad; pointer-lock; keyboard-map; clipboard-read; clipboard-write; microphone; camera" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>
+<div class="ov off" id="pl" style="display:none"><div class="box"><img class="logo" id="lg2" alt=""><h1>Roblox opens in its own window</h1><p>It opens as Roblox Player, a window inside MythOS.</p><button id="pb">Play Roblox</button></div></div>
 <div class="ov" id="ov"><div class="box">
  <img class="logo" id="lg" alt="">
  <div class="ld"><div class="sp"></div></div>
@@ -34,6 +35,12 @@ function load(){done=false;ov.classList.remove('e','off');f.classList.remove('on
  t=setTimeout(function(){if(!done)fail('Roblox is taking too long to answer.')},20000)}
 f.addEventListener('load',function(){if(f.src==='about:blank'||!f.src)return;done=true;clearTimeout(t);f.classList.add('on');ov.classList.add('off')});
 setInterval(function(){if(ov.classList.contains('e')&&navigator.onLine!==false)load()},8000);
-window.addEventListener('online',function(){if(ov.classList.contains('e'))load()});
-load();
+window.addEventListener('online',function(){if(!f.style.display&&ov.classList.contains('e'))load()});
+/* hosted: Roblox runs in a real browser window served by the MythOS server (play.html); from a file it stays inside this app */
+function hosted(){try{return /^https?:$/.test(P.location.protocol)}catch(e){return false}}
+function playWin(){try{if(P.openGameWindow){P.openGameWindow('Roblox Player',URL_,'Icons/roblox.png');return}}catch(e){}var base='';try{base=String(P.serverBase()||'')}catch(e){}if(!/^https?:\/\//i.test(base))base=P.location.origin;
+ var w=window.open(base.replace(/\/+$/,'')+'/play.html?n=Roblox&u='+encodeURIComponent(URL_),'_blank');if(!w)try{w=P.open(base.replace(/\/+$/,'')+'/play.html?n=Roblox&u='+encodeURIComponent(URL_),'_blank')}catch(e){}
+ if(!w)document.querySelector('#pl p').textContent='Your browser blocked the window. Allow pop-ups for this site and press the button again.'}
+if(hosted()){f.style.display='none';ov.style.display='none';var pl=document.getElementById('pl');pl.style.display='grid';pl.classList.remove('off');try{document.getElementById('lg2').src=document.getElementById('lg').src}catch(e){}document.getElementById('pb').onclick=playWin}
+else load();
 </script></body></html>

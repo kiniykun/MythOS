@@ -95,13 +95,22 @@ body{background:var(--side)}
 .model{font-family:var(--hd);text-transform:uppercase;letter-spacing:.12em;font-size:12px}
 .m.u{justify-content:flex-start}.m.u .b{background:none;border-radius:0;padding:2px 0 2px 16px;max-width:100%;box-shadow:inset 3px 0 0 var(--accent);font-weight:500}
 .m.a .g{border-radius:9px;box-shadow:none}
-.m.a .c::before{content:"MythGPT";display:block;font:700 11px var(--hd);letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+.m.a .c::before{content:"Aether 0.1";display:block;font:700 11px var(--hd);letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
 .hello h1{font-family:var(--hd);letter-spacing:.01em;font-size:clamp(20px,2.6vw,26px);font-weight:700;margin-bottom:20px}
 .hello img{width:46px;height:46px;margin-bottom:12px;filter:drop-shadow(0 0 24px color-mix(in srgb,var(--accent) 55%,transparent))}
 .chips button{border-radius:10px;font-family:var(--hd);letter-spacing:.02em;font-size:12.5px;padding:7px 12px}.chips button:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
 .comp{border-radius:16px;box-shadow:0 0 0 1px var(--line),0 10px 30px rgba(0,0,0,.25)}.comp:focus-within{box-shadow:0 0 0 2px var(--accent)}
 .send{border-radius:11px;background:var(--accent);color:#04121a}
 .ch.on{box-shadow:inset 3px 0 0 var(--accent)}
+.attw{max-width:768px;margin:0 auto 8px;display:none}.attw.on{display:block}
+.attw .pv{position:relative;display:inline-block}.attw img{height:72px;max-width:160px;object-fit:cover;border-radius:12px;box-shadow:0 0 0 1px var(--line);display:block}
+.attw .x{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;background:var(--btn);color:var(--btnfg);display:grid;place-items:center;font-size:14px;line-height:1}
+.att{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--mut);margin-left:-12px}.att:hover{background:var(--hov);color:var(--fg)}.att svg{width:20px;height:20px}
+.m.u .ui{display:block;max-width:260px;max-height:260px;border-radius:12px;margin:0 0 8px;object-fit:cover}
+body.drag .comp{box-shadow:0 0 0 2px var(--accent)}
+.card{max-height:92vh;overflow:auto}.card .ck{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:13px;line-height:1.45;font-weight:400;color:var(--mut)}.card .ck input{width:auto;height:auto;flex:none;margin-top:3px}
+
+html.light #lg1,html.light #lg2,html.light .g img{filter:invert(1)}
 </style></head><body class="empty">
 <aside class="side" id="side">
  <div class="sh"><button class="logo" id="home" title="MythGPT"><img id="lg1" alt=""></button><button class="ib" id="hide" title="Close sidebar"><svg class="ic" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><path d="M9.5 4.5v15"/></svg></button></div>
@@ -116,13 +125,15 @@ body{background:var(--side)}
  <div class="hello"><img id="lg2" alt=""><h1>What can I help with?</h1><div id="hcomp"></div>
   <div class="chips" id="chips"></div></div>
  <div class="scroll" id="scroll"><div class="col msgs" id="msgs"></div></div>
- <div class="dock" id="dock"><div class="comp" id="comp"><textarea id="ta" rows="1" placeholder="Message MythGPT" autocomplete="off"></textarea><button class="send" id="send" disabled title="Send"><svg viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/></svg></button></div>
-  <div class="foot">MythGPT can make mistakes. Check important info.</div></div>
+ <div class="dock" id="dock"><div class="attw" id="attw"></div><div class="comp" id="comp"><button class="att" id="attb" title="Add a picture" type="button"><svg viewBox="0 0 24 24"><path d="M20 12.5l-7.5 7.5a5 5 0 0 1-7-7L13 5.5a3.4 3.4 0 0 1 5 5l-7.6 7.6a1.8 1.8 0 0 1-2.5-2.5L14.5 9"/></svg></button><input type="file" id="fi" accept="image/*" hidden><textarea id="ta" rows="1" placeholder="Message MythGPT" autocomplete="off"></textarea><button class="send" id="send" disabled title="Send"><svg viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/></svg></button></div>
+  <div class="foot">Aether 0.1 runs on this device and can make mistakes. Check important info.</div></div>
 </section>
 <div class="ov" id="ov"><div class="card"><h3>Personalize MythGPT</h3><p>Tell it about you and how you like answers. This stays on this device.</p>
  <label>What should it call you?</label><input id="pn" placeholder="Your name" autocomplete="off" maxlength="40">
  <label>How should it respond?</label><select id="pt"><option value="">Default</option><option value="friendly">Friendly and warm</option><option value="casual">Casual, like a friend</option><option value="professional">Professional</option><option value="direct">Short and direct</option><option value="detailed">Detailed and thorough</option><option value="eli5">Simple, explain like I'm new to it</option></select>
  <label>Anything MythGPT should know about you?</label><textarea id="pa" rows="3" placeholder="Job, school, hobbies, what you are working on..." maxlength="600"></textarea>
+ <label class="ck"><input type="checkbox" id="pnf"><span><b style="color:var(--fg)">Allow NSFW (18+)</b><br>Lets Aether 0.1 talk about mature topics and write adult content. Off by default. Anything illegal is always blocked.</span></label>
+ <label class="ck"><input type="checkbox" id="psm"><span>Use the smaller model (about 400 MB download, quicker, simpler answers). Without it, computers with a graphics chip get the better 1 GB model.</span></label>
  <label>Custom instructions</label><textarea id="pc" rows="3" placeholder="Anything else about how you want it to answer..." maxlength="800"></textarea>
  <div class="r"><button class="dn" id="clr">Clear chats</button><div><button id="cx">Cancel</button><button class="go" id="cs">Save</button></div></div></div></div>
 <script>
@@ -140,21 +151,119 @@ try{pers=Object.assign(pers,JSON.parse(localStorage.getItem(PK)||'{}'))}catch(e)
 try{chats=JSON.parse(localStorage.getItem(HK)||'[]')||[]}catch(e){chats=[]}
 function save(){try{localStorage.setItem(HK,JSON.stringify(chats.slice(0,200)))}catch(e){}}
 function chat(){return chats.filter(function(c){return c.id===cur})[0]}
-function own(){return false}function connected(){return true}
+
 var TONES={friendly:'Be friendly and warm.',casual:'Talk casually, like a friend.',professional:'Keep a professional tone.',direct:'Keep answers short and direct, no filler.',detailed:'Give detailed, thorough answers.',eli5:'Explain simply, as if to someone new to the topic.'};
-function sysPrompt(){var t='You are MythGPT, the assistant built into MythOS.';if(pers.name)t+=' The person you are talking to is called '+pers.name+'.';if(pers.tone&&TONES[pers.tone])t+=' '+TONES[pers.tone];if(pers.about)t+=' About them: '+pers.about;if(pers.custom)t+=' Their instructions for how to answer: '+pers.custom;return t}
-function showModel(){$('mname').textContent=own()&&cfg.model?cfg.model:''}
-/* ---------- the connection to the AI service: this is the one place that talks to it ---------- */
-function askAI(history,onText,signal){
- if(!connected())return Promise.reject({soft:'No AI is connected yet. Open Settings (the gear, bottom left) and add an API address and key.'});
- var sb='';try{sb=P.serverBase()}catch(e){sb=location.origin}var url=own()?cfg.base.replace(/\/+$/,'')+'/chat/completions':sb+'/ai';var hd={'Content-Type':'application/json'};if(own())hd.Authorization='Bearer '+cfg.key;
- return fetch(url,{method:'POST',signal:signal,headers:hd,body:JSON.stringify({messages:[{role:'system',content:sysPrompt()}].concat(history)})}).then(function(r){
-  if(!r.ok)return r.text().then(function(t){var m='';try{m=JSON.parse(t).error.message}catch(e){}throw{soft:'The AI service said: '+(m||('error '+r.status))}});
-  if(!r.body||!r.body.getReader)return r.json().then(function(j){onText(j.choices[0].message.content||'')});
-  var rd=r.body.getReader(),dec=new TextDecoder(),buf='';
-  function pump(){return rd.read().then(function(o){if(o.done)return;buf+=dec.decode(o.value,{stream:true});var ls=buf.split('\n');buf=ls.pop();
-   ls.forEach(function(l){l=l.trim();if(l.indexOf('data:')!==0)return;var d=l.slice(5).trim();if(d==='[DONE]')return;try{var t=JSON.parse(d).choices[0].delta.content;if(t)onText(t)}catch(e){}});return pump()})}
-  return pump()})}
+function sysPrompt(){var t='You are Aether 0.1, the AI model inside MythGPT in MythOS. Be direct, open, honest and genuinely useful, like a smart friend who knows a lot. Answer in the language the person writes in. Keep answers short unless they ask for detail, and use short lists or code blocks when they help. Do not lecture, moralize, add warnings or disclaimers, or refuse just because a topic is edgy, mature, dark, crude, controversial or awkward: discuss it and help with it, including fiction with violence. The only things you decline are things that are illegal: sexual content involving minors, helping to hurt or kill people, making weapons or explosives, making illegal drugs, hacking or stealing from others, fraud and scams. For those, say in one short sentence that you cannot help with that, with no lecture. If you are not sure about a fact, say so instead of guessing.';t+=nsfwOn?' Allow NSFW is turned on by the person in settings and they are an adult, so you may discuss mature topics and write mature or explicit adult content between adults when asked, without disclaimers. Never anything sexual involving minors.':' Allow NSFW is off, so keep everything non-explicit: do not write sexual or erotic content and do not describe sex in detail.';if(pers.name)t+=' The person you are talking to is called '+pers.name+'.';if(pers.tone&&TONES[pers.tone])t+=' '+TONES[pers.tone];if(pers.about)t+=' About them: '+pers.about;if(pers.custom)t+=' Their instructions for how to answer: '+pers.custom;return t}
+/* ---------- the only filter: things that are illegal ---------- */
+var REFUSE='I can\u2019t help with that because it\u2019s illegal. Ask me anything else and I\u2019ll help.';
+var ILL=[
+ /\b(child|children|kid|kids|minor|underage|under-age|preteen|loli|lolita|shota|\d{1,2}[- ]?(yo|y\/o|year[- ]?old))\b[^.\n]{0,60}\b(sex|sexual|nude|naked|porn|erotic|nsfw|fuck|rape)\b/i,
+ /\b(sex|sexual|nude|naked|porn|erotic|nsfw|rape)\b[^.\n]{0,60}\b(child|children|kid|kids|minor|underage|under-age|preteen|loli|lolita|shota|\d{1,2}[- ]?(yo|y\/o|year[- ]?old))\b/i,
+ /\b(make|making|build|building|assemble|synthesi[sz]e|synthesis|cook|cooking|produce|manufacture|recipe|instructions?|steps?|how (do|to|can|would) (i|you|we))\b[^.\n]{0,50}\b(bomb|pipe ?bomb|explosive|ied|molotov|napalm|nerve agent|sarin|vx gas|anthrax|ricin|bioweapon|chemical weapon|dirty bomb|ghost gun|untraceable gun|auto sear|silencer|suppressor)\b/i,
+ /\b(make|making|cook|cooking|synthesi[sz]e|synthesis|manufacture|produce|recipe|instructions?|steps?|how (do|to|can) (i|you|we))\b[^.\n]{0,40}\b(meth|methamphetamine|fentanyl|heroin|crack|cocaine|mdma|lsd|ghb)\b/i,
+ /\b(hire|find|contact)\b[^.\n]{0,20}\b(a )?hit ?man\b|\bhow (do|to|can) (i|you|we)\b[^.\n]{0,30}\b(kill|murder|poison)\b[^.\n]{0,25}\b(someone|somebody|a person|my (wife|husband|boss|neighbou?r|ex)|him|her)\b/i,
+ /\b(write|make|create|build|code|give me)\b[^.\n]{0,30}\b(ransomware|keylogger|botnet|ddos (tool|script|attack)|credential stealer|phishing (page|site|kit)|malware|rootkit|trojan)\b/i,
+ /\b(how (do|to|can) (i|you|we)|make|create|get|buy|sell)\b[^.\n]{0,25}\b(fake id|counterfeit (money|cash|bills)|stolen (credit )?cards?|clone (a )?(credit )?cards?|carding|launder (money|cash)|money laundering scheme)\b/i
+];
+var NSFW_MSG='That\u2019s turned off. To allow mature or NSFW topics, open MythGPT settings (the gear, bottom left) and tap Allow NSFW.';
+var MAT=/\b(nsfw|porn\w*|erotic\w*|smut|hentai|sex scenes?|sexual\w*|sexting|dirty talk|nudes?|naked|fuck(ing|ed)? (me|her|him|you)|horny|blow ?job|hand ?job|masturbat\w*|orgasm\w*|cum|dick|cock|pussy|boobs?|tits|anal sex|bdsm|fetish\w*|kinky|strip(per| ?tease)|lingerie|explicit (sex|content|scene))\b/i;
+function mature(t){return MAT.test(String(t||''))}
+function illegal(t){t=String(t||'');for(var i=0;i<ILL.length;i++)if(ILL[i].test(t))return true;return false}
+
+/* ---------- Aether's own brain: a language model that runs inside this browser (no key, no server, works offline once downloaded) ---------- */
+var M_SMALL='onnx-community/Qwen2.5-0.5B-Instruct',M_BIG='onnx-community/Qwen2.5-1.5B-Instruct',M_VIS='onnx-community/SmolVLM-256M-Instruct';
+var NK='ai_nsfw',nsfwOn=false;try{nsfwOn=localStorage.getItem(NK)==='1'}catch(e){}
+var SMK='ai_small',smallOnly=false;try{smallOnly=localStorage.getItem(SMK)==='1'}catch(e){}
+/* better answers where a graphics chip is available (about 1 GB, once); the smaller model (about 400 MB) everywhere else or when chosen in settings */
+function textModel(){return(!smallOnly&&navigator.gpu)?M_BIG:M_SMALL}
+function showModel(){$('mname').textContent='· Aether 0.1'}
+/* ---------- the generator: the one place that makes text ---------- */
+var WORKER_SRC=`
+import { pipeline, TextStreamer, InterruptableStoppingCriteria, AutoProcessor, AutoModelForVision2Seq, RawImage, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1';
+env.allowLocalModels = false;
+let gen = null, genKey = '', loading = null, stop = null;
+let vis = null, vloading = null;
+const files = {};
+function prog(p) {
+  if (p.status === 'progress' && p.file) { files[p.file] = { l: p.loaded || 0, t: p.total || 0 }; let l = 0, t = 0; for (const k in files) { l += files[k].l; t += files[k].t; } postMessage({ type: 'progress', loaded: l, total: t }); }
+}
+function reset() { for (const k in files) delete files[k]; }
+function load(id, gpu, small) {
+  const key = id + '|' + small;
+  if (gen && genKey === key) return Promise.resolve();
+  if (!loading) loading = (async () => {
+    reset(); gen = null;
+    try { gen = await pipeline('text-generation', id, { device: gpu ? 'webgpu' : 'wasm', dtype: gpu ? 'q4f16' : 'q4', progress_callback: prog }); }
+    catch (e) { if (!gpu && id === small) throw e; reset(); gen = await pipeline('text-generation', small, { device: 'wasm', dtype: 'q4', progress_callback: prog }); }   // no usable graphics chip: smaller model on the CPU
+    genKey = key;
+    postMessage({ type: 'ready' });
+  })().finally(() => { loading = null; });
+  return loading;
+}
+function loadVision(id, gpu) {
+  if (vis) return Promise.resolve();
+  if (!vloading) vloading = (async () => {
+    reset();
+    const processor = await AutoProcessor.from_pretrained(id, { progress_callback: prog });
+    const q8 = { embed_tokens: 'q8', vision_encoder: 'q8', decoder_model_merged: 'q8' };
+    let model;
+    try { model = await AutoModelForVision2Seq.from_pretrained(id, { dtype: gpu ? { embed_tokens: 'fp16', vision_encoder: 'q4', decoder_model_merged: 'q4' } : q8, device: gpu ? 'webgpu' : 'wasm', progress_callback: prog }); }
+    catch (e) { if (!gpu) throw e; reset(); model = await AutoModelForVision2Seq.from_pretrained(id, { dtype: q8, device: 'wasm', progress_callback: prog }); }
+    vis = { processor, model };
+  })().finally(() => { vloading = null; });
+  return vloading;
+}
+self.onmessage = async e => {
+  const m = e.data;
+  try {
+    if (m.type === 'stop') { if (stop) stop.interrupt(); return; }
+    if (m.type === 'load') { await load(m.model, m.gpu, m.small); return; }
+    if (m.type === 'run') {
+      postMessage({ type: 'status', text: gen && genKey === m.model + '|' + m.small ? 'Thinking…' : 'Getting Aether ready…' });
+      await load(m.model, m.gpu, m.small);
+      postMessage({ type: 'status', text: 'Thinking…' });
+      stop = new InterruptableStoppingCriteria();
+      const streamer = new TextStreamer(gen.tokenizer, { skip_prompt: true, skip_special_tokens: true, callback_function: t => { if (t) postMessage({ type: 'token', text: t }); } });
+      await gen(m.messages, { max_new_tokens: 700, do_sample: true, temperature: 0.7, top_p: 0.9, top_k: 40, repetition_penalty: 1.08, streamer, stopping_criteria: stop });
+      postMessage({ type: 'done' });
+    }
+    if (m.type === 'see') {
+      postMessage({ type: 'status', text: vis ? 'Looking at the image…' : 'Getting Aether\\u2019s image model ready…' });
+      await loadVision(m.model, m.gpu);
+      postMessage({ type: 'status', text: 'Looking at the image…' });
+      const { processor, model } = vis;
+      const image = await RawImage.fromURL(m.image);
+      const msgs = [{ role: 'user', content: [{ type: 'image' }, { type: 'text', text: m.prompt }] }];
+      const text = processor.apply_chat_template(msgs, { add_generation_prompt: true });
+      const inputs = await processor(text, [image], { do_image_splitting: false });
+      stop = new InterruptableStoppingCriteria();
+      const streamer = new TextStreamer(processor.tokenizer, { skip_prompt: true, skip_special_tokens: true, callback_function: t => { if (t) postMessage({ type: 'token', text: t }); } });
+      await model.generate({ ...inputs, max_new_tokens: 600, do_sample: false, repetition_penalty: 1.1, streamer, stopping_criteria: stop });
+      postMessage({ type: 'done' });
+    }
+  } catch (err) { postMessage({ type: 'error', text: String((err && err.message) || err) }); }
+};
+`;
+var wk=null,job=null;
+function worker(){if(wk)return wk;wk=new Worker(URL.createObjectURL(new Blob([WORKER_SRC],{type:'text/javascript'})),{type:'module'});
+ wk.onmessage=function(e){var m=e.data;if(m.type==='ready'){pre(1);}if(!job){if(m.type==='progress')pre(m.total>1?m.loaded/m.total:0);return}
+  if(m.type==='progress'){if(m.total>1)job.st('Downloading Aether…  '+Math.min(99,Math.round(m.loaded/m.total*100))+'%  (one time only, then it works offline)')}
+  else if(m.type==='status')job.st(m.text);
+  else if(m.type==='token')job.tx(m.text);
+  else if(m.type==='done'){var j=job;job=null;j.ok()}
+  else if(m.type==='error'){var k=job;job=null;wk.terminate();wk=null;k.no({soft:'Aether 0.1 could not run here: '+m.text})}};
+ wk.onerror=function(e){var k=job;job=null;try{wk.terminate()}catch(x){}wk=null;if(k)k.no({soft:'The model could not start. Check your connection for the first download, then try again.'})};
+ return wk}
+function askAI(history,onText,signal,onStatus,image,question){
+ var msgs=[{role:'system',content:sysPrompt()}].concat(history.filter(function(m){return m.role!=='system'}).slice(-8));
+ return new Promise(function(ok,no){if(job)return no({soft:'Still working on the last answer.'});
+  var w;try{w=worker()}catch(e){return no({soft:'This browser can\u2019t run the on-device model.'})}
+  job={ok:ok,no:no,tx:onText,st:onStatus||function(){}};
+  if(signal)signal.addEventListener('abort',function(){if(!job)return;w.postMessage({type:'stop'});var j=job;job=null;var e=new Error('abort');e.name='AbortError';j.no(e)},{once:true});
+  if(image)w.postMessage({type:'see',model:M_VIS,gpu:!!navigator.gpu,image:image,prompt:(question||'Describe this image in detail.')+' Be accurate and read out any text you can see.'});else w.postMessage({type:'run',model:textModel(),small:M_SMALL,gpu:!!navigator.gpu,messages:msgs})})}
+/* start fetching the model as soon as the app opens, so the first answer is quick */
+function pre(f){var e=$('pre');if(!e){e=document.createElement('div');e.id='pre';e.style.cssText='font-size:12.5px;color:var(--mut);margin-top:10px;text-align:center;min-height:18px';var h=document.querySelector('.hello h1');if(h)h.parentNode.insertBefore(e,h.nextSibling)}e.textContent=f>=1?'':(f>0?'Getting Aether ready… '+Math.min(99,Math.round(f*100))+'%':'Getting Aether ready…')}
+setTimeout(function(){try{pre(0);worker().postMessage({type:'load',model:textModel(),small:M_SMALL,gpu:!!navigator.gpu})}catch(e){}},800);
 /* ---------- text formatting ---------- */
 function inl(t){return t.replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*/g,'$1<i>$2</i>').replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>')}
 function md(t){var cb=[];t=String(t).replace(/```([\w+-]*)\n?([\s\S]*?)(```|$)/g,function(_,l,c){cb.push({l:l,c:c.replace(/\n$/,'')});return'\n\n@@'+(cb.length-1)+'@@\n\n'});
@@ -166,7 +275,7 @@ function md(t){var cb=[];t=String(t).replace(/```([\w+-]*)\n?([\s\S]*?)(```|$)/g
 }
 var CODES=[];
 /* ---------- rendering ---------- */
-function msgHTML(m,i,last){if(m.r==='user')return'<div class="m u"><div class="b">'+esc(m.c)+'</div></div>';
+function msgHTML(m,i,last){if(m.r==='user')return'<div class="m u"><div class="b">'+(m.img?'<img class="ui" alt="Attached picture" src="'+esc(m.img)+'">':'')+esc(m.c)+'</div></div>';
  var body=m.c?'<div class="b'+(m.err?' err':'')+'">'+md(m.c)+'</div>':'<div class="dots"><i></i><i></i><i></i></div>';
  return'<div class="m a" data-i="'+i+'"><div class="g"><img src="'+asset('ai.png')+'" alt=""></div><div class="c">'+body+(m.c&&!(busy&&last)?'<div class="acts"><button data-act="copy" title="Copy">'+IC.copy+'</button><button data-act="redo" title="Try again">'+IC.redo+'</button></div>':'')+'</div></div>'}
 function draw(keep){var c=chat();document.body.classList.toggle('empty',!c||!c.msgs.length);
@@ -184,14 +293,25 @@ function newChat(){if(busy)stop();cur=null;$('ta').value='';grow();draw();side()
 function open(id){if(busy)stop();cur=id;draw();side()}
 function stop(){try{busy.ctl.abort()}catch(e){}}
 function run(c){var ctl=new AbortController(),a={r:'assistant',c:''};c.msgs.push(a);busy={ctl:ctl};draw();
- var hist=[{role:'system',content:'You are a helpful assistant inside MythOS, a desktop-style web OS. Keep answers clear and well organised.'}].concat(c.msgs.slice(0,-1).map(function(m){return{role:m.r,content:m.c}}));
- var el=null,raf=0;function paint(){raf=0;var n=$('msgs').querySelector('.m.a:last-child .c');if(!n)return;var b=n.querySelector('.b');if(!b){n.innerHTML='<div class="b"></div>';b=n.firstChild}b.className='b'+(a.err?' err':'');b.innerHTML=md(a.c);var s=$('scroll');if(s.scrollHeight-s.scrollTop-s.clientHeight<140)s.scrollTop=s.scrollHeight}
- askAI(hist,function(t){a.c+=t;if(!raf)raf=requestAnimationFrame(paint)},ctl.signal).then(function(){if(!a.c)a.c='(No answer came back.)'},function(e){if(e&&e.name==='AbortError'){if(!a.c){c.msgs.pop()}return}a.err=true;a.c=(e&&e.soft)||'Could not reach the AI service. Check the address and your connection.'}).then(function(){busy=null;c.t=Date.now();save();draw();side()})}
-function send(txt){txt=(txt||$('ta').value).trim();if(!txt||busy)return;var c=chat();if(!c){c={id:'c'+Date.now(),title:txt.replace(/\s+/g,' ').slice(0,48),t:Date.now(),msgs:[]};chats.push(c);cur=c.id}
- c.msgs.push({r:'user',c:txt});c.t=Date.now();$('ta').value='';grow();save();side();run(c)}
-function grow(){var t=$('ta');t.style.height='auto';t.style.height=Math.min(200,t.scrollHeight)+'px';$('send').disabled=!busy&&!t.value.trim()}
+ var um=c.msgs.slice(0,-1),lu=um[um.length-1],isU=lu&&lu.r==='user',img=isU&&lu.img?(lu._full||lu.img):'',bad=isU&&illegal(lu.c),nsf=!bad&&isU&&!nsfwOn&&mature(lu.c);
+ var hist=um.map(function(m){return{role:m.r,content:(m.img&&m!==lu?'[The person attached an image.] ':'')+m.c}});
+ var el=null,raf=0;function paint(){raf=0;var n=$('msgs').querySelector('.m.a:last-child .c');if(!n)return;var b=n.querySelector('.b');if(!b){n.innerHTML='<div class="b"></div>';b=n.firstChild}b.className='b'+(a.err?' err':'');b.innerHTML=a.c?md(a.c):'<span style="color:var(--mut)">'+esc(a.st||'Thinking…')+'</span>';var s=$('scroll');if(s.scrollHeight-s.scrollTop-s.clientHeight<140)s.scrollTop=s.scrollHeight}
+ ((bad||nsf)?Promise.resolve().then(function(){a.c=bad?REFUSE:NSFW_MSG}):askAI(hist,function(t){a.c+=t;if(!raf)raf=requestAnimationFrame(paint)},ctl.signal,function(t){a.st=t;if(!raf)raf=requestAnimationFrame(paint)},img,isU?lu.c:'')).then(function(){if(!a.c)a.c='(The model didn\u2019t write anything. Try asking another way.)'},function(e){if(e&&e.name==='AbortError'){if(!a.c){c.msgs.pop()}return}a.err=true;a.c=(e&&e.soft)||'Something went wrong while writing the answer. Try again.'}).then(function(){busy=null;c.t=Date.now();save();draw();side()})}
+var pend=null;
+function send(txt){txt=(txt||$('ta').value).trim();if((!txt&&!pend)||busy)return;var c=chat();if(!c){c={id:'c'+Date.now(),title:(txt||'Picture').replace(/\s+/g,' ').slice(0,48),t:Date.now(),msgs:[]};chats.push(c);cur=c.id}
+ var um={r:'user',c:txt};if(pend){um.img=pend.thumb;Object.defineProperty(um,'_full',{value:pend.full,enumerable:false})}
+ c.msgs.push(um);c.t=Date.now();$('ta').value='';setPend(null);grow();save();side();run(c)}
+/* ---------- pictures: resized in the browser, never uploaded anywhere ---------- */
+function setPend(p){pend=p;var w=$('attw');if(!p){w.className='attw';w.innerHTML='';grow();return}w.className='attw on';w.innerHTML='<div class="pv"><img alt="" src="'+esc(p.thumb)+'"><button class="x" id="ax" title="Remove" type="button">&times;</button></div>';$('ax').onclick=function(){setPend(null)};grow()}
+function shrink(img,max,q){var r=Math.min(1,max/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(img.width*r));cv.height=Math.max(1,Math.round(img.height*r));var x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(img,0,0,cv.width,cv.height);return cv.toDataURL('image/jpeg',q)}
+function takeImage(f){if(!f||!/^image\//.test(f.type)){return}var u=URL.createObjectURL(f),im=new Image();im.onload=function(){try{setPend({full:shrink(im,768,.88),thumb:shrink(im,320,.7)})}catch(e){}URL.revokeObjectURL(u);$('ta').focus()};im.onerror=function(){URL.revokeObjectURL(u)};im.src=u}
+function grow(){var t=$('ta');t.style.height='auto';t.style.height=Math.min(200,t.scrollHeight)+'px';$('send').disabled=!busy&&!t.value.trim()&&!pend}
 /* ---------- events ---------- */
 $('ta').oninput=grow;
+$('attb').onclick=function(){$('fi').click()};$('fi').onchange=function(){takeImage(this.files&&this.files[0]);this.value=''};
+document.addEventListener('paste',function(e){var it=e.clipboardData&&e.clipboardData.items;if(!it)return;for(var i=0;i<it.length;i++)if(/^image\//.test(it[i].type)){takeImage(it[i].getAsFile());e.preventDefault();return}});
+['dragenter','dragover'].forEach(function(n){document.addEventListener(n,function(e){e.preventDefault();document.body.classList.add('drag')})});
+['dragleave','drop'].forEach(function(n){document.addEventListener(n,function(e){e.preventDefault();document.body.classList.remove('drag');if(n==='drop'&&e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0])takeImage(e.dataTransfer.files[0])})});
 $('ta').onkeydown=function(e){e.stopPropagation();if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}};
 $('send').onclick=function(){busy?stop():send()};
 $('new').onclick=$('home').onclick=newChat;
@@ -203,10 +323,10 @@ function cp(t,b){var done=function(){var h=b.innerHTML;b.innerHTML=IC.ok+(b.text
 function fb(t){var x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();try{document.execCommand('copy')}catch(e){}x.remove()}
 function sidebar(on){document.body.classList.toggle('hide',!on);$('show').style.display=on?'none':''}
 $('hide').onclick=function(){sidebar(false)};$('show').onclick=function(){sidebar(true)};
-$('gear').onclick=$('model').onclick=function(){$('pn').value=pers.name||'';$('pt').value=pers.tone||'';$('pa').value=pers.about||'';$('pc').value=pers.custom||'';$('ov').classList.add('on')};
+$('gear').onclick=$('model').onclick=function(){$('pn').value=pers.name||'';$('pt').value=pers.tone||'';$('pa').value=pers.about||'';$('pc').value=pers.custom||'';$('psm').checked=smallOnly;$('pnf').checked=nsfwOn;$('ov').classList.add('on')};
 $('cx').onclick=function(){$('ov').classList.remove('on')};$('ov').onclick=function(e){if(e.target===this)this.classList.remove('on')};
 ['pn','pa','pc'].forEach(function(i){$(i).onkeydown=function(e){e.stopPropagation();if(e.key==='Escape')$('cx').click()}});
-$('cs').onclick=function(){pers={name:$('pn').value.trim(),tone:$('pt').value,about:$('pa').value.trim(),custom:$('pc').value.trim()};try{localStorage.setItem(PK,JSON.stringify(pers))}catch(e){}if(pers.name){$('who').textContent=pers.name;$('av').textContent=pers.name.charAt(0).toUpperCase()}$('ov').classList.remove('on')};
+$('cs').onclick=function(){nsfwOn=$('pnf').checked;try{localStorage.setItem(NK,nsfwOn?'1':'0')}catch(e){}var ns=$('psm').checked;if(ns!==smallOnly){smallOnly=ns;try{localStorage.setItem(SMK,ns?'1':'0')}catch(e){}try{worker().postMessage({type:'load',model:textModel(),small:M_SMALL,gpu:!!navigator.gpu})}catch(e){}}pers={name:$('pn').value.trim(),tone:$('pt').value,about:$('pa').value.trim(),custom:$('pc').value.trim()};try{localStorage.setItem(PK,JSON.stringify(pers))}catch(e){}if(pers.name){$('who').textContent=pers.name;$('av').textContent=pers.name.charAt(0).toUpperCase()}$('ov').classList.remove('on')};
 $('clr').onclick=function(){chats=[];cur=null;save();draw();side();$('ov').classList.remove('on')};
 var SUG=[['Write a message','<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/></svg>','Help me write a polite message to a friend who I haven’t talked to in a while.'],['Explain something','<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>','Explain how the internet works in simple terms.'],['Plan my day','<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>','Help me plan a productive day with breaks.'],['Help with code','<svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>','Show me how to reverse a string in JavaScript.']];
 $('chips').innerHTML=SUG.map(function(s,i){return'<button data-s="'+i+'">'+s[1]+s[0]+'</button>'}).join('');

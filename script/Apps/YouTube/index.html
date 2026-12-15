@@ -67,6 +67,7 @@ button,input,select{font:inherit;color:inherit}button{background:none;border:0;c
 .watch{display:grid;grid-template-columns:minmax(0,1fr) 402px;gap:24px;padding:24px 24px 40px;max-width:1754px;margin:0 auto}
 @media(max-width:1000px){.watch{grid-template-columns:minmax(0,1fr);padding:0 0 40px;gap:16px}#wcol>*:not(.vp){margin-left:16px;margin-right:16px}.watch>div:last-child{padding:0 16px}.vp{border-radius:0}}
 .vp{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}.vp video,.vp iframe{width:100%;height:100%;border:0;display:block;background:#000}
+.pbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.pbar .btn{font-size:13px;padding:0 12px;height:32px}.pbar .btn.on{background:var(--fg);color:var(--bg)}
 .pst{position:absolute;inset:0;display:grid;place-items:center;background:#000 center/cover}.pst .in{display:flex;flex-direction:column;align-items:center;gap:6px;color:#fff;text-align:center;padding:16px;max-width:420px;font-size:14px}
 .pst h4{font-size:16px;font-weight:500}.pst small{opacity:.75;font-size:12.5px;line-height:18px}.pst .btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;justify-content:center}.pst .btn{background:rgba(255,255,255,.15);color:#fff}.pst .btn:hover{background:rgba(255,255,255,.3)}
 .toast{position:absolute;left:12px;top:12px;max-width:80%;background:rgba(0,0,0,.8);color:#fff;font-size:13px;line-height:18px;padding:8px 12px;border-radius:8px;z-index:3;display:flex;gap:10px;align-items:flex-start}.toast button{color:#fff;font-size:16px;line-height:16px}
@@ -326,51 +327,59 @@ function renderSubs(){var l=subs();
 function addHist(v){var h=ls('yt_hist').filter(function(x){return x.id!==v.id});h.unshift(slim(v));lsSet('yt_hist',h.slice(0,60))}
 function inList(k,id){return ls(k).some(function(x){return x.id===id})}
 function toggleList(k,v){var l=ls(k),i=l.findIndex(function(x){return x.id===v.id});if(i>=0)l.splice(i,1);else l.unshift(slim(v));lsSet(k,l);return i<0}
-function cobaltBase(){return String(cfg('ytCobaltUrl')||'https://xenon.zone').trim().replace(/\/+$/,'')}
-function srvBase(){var o='';try{o=P.serverBase()}catch(e){o=''}if(!o&&/^https?:$/.test(P.location.protocol))o=P.location.origin;return String(o||'').replace(/\/+$/,'')}
-/* Asks the MythOS server (/api/cobalt): it tries xenon.zone, then cjs.nz, so the browser never hits CORS or Google. */
-function cobaltSrv(id,mode){var o=srvBase();if(!o)return Promise.reject(new Error('no server'));var c=new AbortController(),t=setTimeout(function(){c.abort()},45000);
- return fetch(o+'/api/cobalt',{method:'POST',headers:{'Accept':'application/json','Content-Type':'application/json'},signal:c.signal,body:JSON.stringify({url:'https://www.youtube.com/watch?v='+id,downloadMode:mode||'auto',videoQuality:String(cfg('ytCobaltQ')||'1080')})}).then(function(r){clearTimeout(t);return r.json().catch(function(){throw new Error('The MythOS server sent a reply that isn’t valid ('+r.status+')')})},function(e){clearTimeout(t);throw new Error(e&&e.name==='AbortError'?'Cobalt took too long to answer':'Couldn’t reach the MythOS server')}).then(function(j){if(j&&j.ok&&j.url)return{url:j.url,name:j.filename||id+(mode==='audio'?'.mp3':'.mp4')};throw new Error((j&&j.error)||'Cobalt couldn’t get this video')})}
-function cobalt(id,mode){return cobaltSrv(id,mode).catch(function(e){if(!/no server|reach the MythOS server/i.test(e.message))throw e;return cobaltDirect(id,mode)})}
-function cobaltDirect(id,mode){var key=String(cfg('ytCobaltKey')||'').trim(),q=String(cfg('ytCobaltQ')||'1080'),h={'Accept':'application/json','Content-Type':'application/json'};if(key)h['Authorization']='Api-Key '+key;
- var c=new AbortController(),t=setTimeout(function(){c.abort()},25000);
- return fetch(cobaltBase()+'/',{method:'POST',headers:h,signal:c.signal,body:JSON.stringify({url:'https://www.youtube.com/watch?v='+id,videoQuality:q,youtubeVideoCodec:'h264',audioFormat:'mp3',downloadMode:mode==='audio'?'audio':'auto',filenameStyle:'basic'})}).then(function(r){clearTimeout(t);return r.json().catch(function(){throw new Error('Cobalt sent a reply that isn’t valid ('+r.status+')')})},function(e){clearTimeout(t);throw new Error(e&&e.name==='AbortError'?'Cobalt took too long to answer':'Couldn’t reach the cobalt server')}).then(function(j){
-  if(j.status==='tunnel'||j.status==='redirect')return{url:j.url,name:j.filename||id+'.mp4'};
-  if(j.status==='picker'){var p=(j.picker||[]).filter(function(x){return x.type==='video'})[0]||(j.picker||[])[0];if(p&&p.url)return{url:p.url,name:id+'.mp4'}}
-  var code=(j.error&&j.error.code)||'';
-  if(/auth|jwt|key/i.test(code))throw new Error('This cobalt server needs an API key. Add one in Settings.');
-  if(/rate|limit/i.test(code))throw new Error('Cobalt is rate limited right now');
-  throw new Error(code?'Cobalt: '+code.replace(/^error\.api\./,''):'Cobalt couldn’t get this video')})}
-function chocoUrl(id){var t=String(cfg('ytChocoUrl')||'');if(!t||/chocolatemoo53\.com\/watch\?v=\{id\}\s*$/i.test(t))t='https://yt.chocolatemoo53.com/embed/{id}';/* its embed address is /embed/<id>; /watch?v= is the full page, which can't play inside a frame */return t.indexOf('{id}')>=0?t.split('{id}').join(encodeURIComponent(id)):t.replace(/\/+$/,'')+'/embed/'+encodeURIComponent(id)}
-function pref(){var p=cfg('ytPlayer');return p==='choco'||p==='yt'?p:'cobalt'}
-var resolved={};
+/* ---------- players: Scratch (default), Kahoot, Edu Premium, GoogleVideo HD, YouTube official ---------- */
+var PLAYERS=[['scratch','Scratch'],['kahoot','Kahoot'],['edu','Edu Premium'],['gv','GoogleVideo HD'],['yt','YouTube']];
+function pref(){var p=cfg('ytPlayer');return PLAYERS.some(function(x){return x[0]===p})?p:'scratch'}
+var EDU_CFG='https://raw.githubusercontent.com/wista-api-project/auto/refs/heads/main/edu/';
+var CORS_PX=['https://api.codetabs.com/v1/proxy?quest=','https://api.codetabs.com/v1/tmp/?quest='];
+function timedFetch(u,ms){var c=new AbortController(),t=setTimeout(function(){c.abort()},ms||8000);return fetch(u,{signal:c.signal}).then(function(r){clearTimeout(t);if(!r.ok)throw new Error('HTTP '+r.status);return r},function(e){clearTimeout(t);throw e})}
+/* The Edu players are the youtubeeducation.com embed plus a parameter string that is kept up to date on GitHub: 2 = Scratch (JSON), 3 = Kahoot, 1 = Edu Premium */
+function eduParams(n){return timedFetch(EDU_CFG+n+'.txt',8000).then(function(r){return r.text()}).then(function(t){t=String(t||'').trim();
+ if(n===2){try{var j=JSON.parse(t);if(j&&j.params)t=String(j.params)}catch(e){}}
+ t=t.replace(/&amp;/g,'&');if(!t)throw new Error('empty');if(t.charAt(0)!=='?'&&t.charAt(0)!=='&')t='?'+t;return t})}
+function eduUrl(id,params){return'https://www.youtubeeducation.com/embed/'+encodeURIComponent(id)+params}
+function gvStreams(id){var u='https://siawaseok.f5.si/api/streams/'+encodeURIComponent(id);
+ function viaProxy(i){if(i>=CORS_PX.length)return Promise.reject(new Error('no stream'));return timedFetch(CORS_PX[i]+encodeURIComponent(u),12000).then(function(r){return r.json()}).catch(function(){return viaProxy(i+1)})}
+ return timedFetch(u,12000).then(function(r){return r.json()}).catch(function(){return viaProxy(0)})}
 function mountPlayer(box,id,my){
+ var pbar=$('pbar'),cur='';
  function tokOk(){return my===ptok&&box.isConnected}
+ function mark(w){cur=w;if(!pbar)return;pbar.innerHTML=PLAYERS.map(function(x){return'<button class="btn'+(x[0]===w?' on':'')+'" data-p="'+x[0]+'">'+esc(x[1])+'</button>'}).join('');
+  Array.prototype.forEach.call(pbar.querySelectorAll('button'),function(b){b.onclick=function(){if(b.dataset.p!==cur)start(b.dataset.p,false)}})}
  function load(){box.innerHTML='<div class="pst" style="background-image:url(\''+esc(thumb(id,'hq'))+'\')"><div class="in"><div class="spn" style="margin:0"></div></div></div>'}
  function toast(m,al,fn){if(!tokOk())return;var t=document.createElement('div');t.className='toast';t.innerHTML='<span>'+esc(m)+(al?' <a style="text-decoration:underline;cursor:pointer;font-weight:500">'+esc(al)+'</a>':'')+'</span><button>&times;</button>';t.querySelector('button').onclick=function(){t.remove()};if(al)t.querySelector('a').onclick=function(){t.remove();fn()};box.appendChild(t);setTimeout(function(){t.remove()},14000)}
- function errPanel(m,which){box.innerHTML='<div class="pst"><div class="in"><h4>This video couldn’t play</h4><small>'+esc(m)+'</small><div class="btns"><button class="btn" id="pa">Try again</button><button class="btn" id="pb">Use '+(which==='cobalt'?'Chocolatemoo':'Cobalt')+'</button><button class="btn" id="pd">YouTube player</button><button class="btn" id="pc">Settings</button></div></div></div>';
-  $('pa').onclick=function(){start(which,false)};$('pb').onclick=function(){start(which==='cobalt'?'choco':'cobalt',false)};$('pd').onclick=function(){ytp()};$('pc').onclick=openSet}
- function choco(note){if(!tokOk())return;box.innerHTML='<iframe src="'+esc(chocoUrl(id))+'" allow="autoplay;fullscreen;picture-in-picture;encrypted-media;clipboard-write" allowfullscreen></iframe>';toast(note||'Not playing?','Try the YouTube player',ytp)}
- function ytp(){if(!tokOk())return;box.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id)+'?autoplay=1&rel=0" allow="autoplay;fullscreen;picture-in-picture;encrypted-media;clipboard-write" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>'}
- function playUrl(r){if(!tokOk())return;resolved[id]=r;box.innerHTML='<video controls autoplay playsinline poster="'+esc(thumb(id,'hq'))+'"></video>';var v=box.firstChild;v.src=r.url;
-  v.addEventListener('error',function(){if(!tokOk())return;fb('The video stream stopped working')},{once:true})}
- function fb(why){if(cfg('ytFallback')!=='off'){choco(why+'. Switched to Chocolatemoo.')}else errPanel(why,'cobalt')}
- function start(which,allowFb){load();if(which==='yt'){ytp();return}if(which==='choco'){choco();return}
-  cobalt(id).then(function(r){if(tokOk())playUrl(r)},function(e){if(!tokOk())return;if(allowFb&&cfg('ytFallback')!=='off')choco(e.message.replace(/\.$/,'')+'. Switched to Chocolatemoo.');else errPanel(e.message,'cobalt')})}
+ function errPanel(m,which){box.innerHTML='<div class="pst"><div class="in"><h4>This video couldn’t play</h4><small>'+esc(m)+'</small><div class="btns"><button class="btn" id="pa">Try again</button><button class="btn" id="pd">YouTube player</button><button class="btn" id="pc">Settings</button></div></div></div>';
+  $('pa').onclick=function(){start(which,false)};$('pd').onclick=function(){start('yt',false)};$('pc').onclick=openSet}
+ function frame(url){if(!tokOk())return;box.innerHTML='<iframe src="'+esc(url)+'" allow="autoplay;fullscreen;picture-in-picture;encrypted-media;clipboard-write" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>'}
+ function ytp(){frame('https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id)+'?autoplay=1&rel=0')}
+ /* if a player can't start, drop to YouTube's official player and say so; if the official one was the one that failed there's nowhere to drop to, so show the error */
+ function fail(which,why,allowFb){if(!tokOk())return;why=String(why||'It could not be started').replace(/\.$/,'');if(allowFb&&which!=='yt'){mark('yt');ytp();toast(why+'. Switched to the YouTube player.')}else errPanel(why,which)}
+ function gvPlay(){load();gvStreams(id).then(function(d){if(!tokOk())return;var f=(d&&d.formats)||[];if(!f.length)throw new Error('no formats');
+   var af=f.filter(function(x){return x.itag==='139'||x.resolution==='audio only'})[0],vf=f.filter(function(x){return x.itag==='398'||(x.resolution==='1280x720'&&x.acodec==='none')})[0];
+   if(af&&vf){box.innerHTML='<video controls autoplay playsinline crossorigin="anonymous" poster="'+esc(thumb(id,'hq'))+'"><source src="'+esc(vf.url)+'" type="video/mp4"></video><audio style="display:none" crossorigin="anonymous"><source src="'+esc(af.url)+'" type="audio/mp4"></audio>';
+    var v=box.querySelector('video'),a=box.querySelector('audio');
+    v.onplay=v.onplaying=function(){a.play().catch(function(){})};v.onpause=v.onwaiting=function(){a.pause()};v.onseeked=function(){a.currentTime=v.currentTime};v.onratechange=function(){a.playbackRate=v.playbackRate};v.onvolumechange=function(){a.volume=v.volume;a.muted=v.muted};
+    v.addEventListener('error',function(){fail('gv','The GoogleVideo stream stopped working',true)},{once:true})}
+   else{var c=f.filter(function(x){return x.acodec&&x.acodec!=='none'&&x.vcodec&&x.vcodec!=='none'})[0];if(!c)throw new Error('no usable format');
+    box.innerHTML='<video controls autoplay playsinline poster="'+esc(thumb(id,'hq'))+'"></video>';var v2=box.firstChild;v2.src=c.url;v2.addEventListener('error',function(){fail('gv','The GoogleVideo stream stopped working',true)},{once:true})}
+  },function(e){fail('gv','GoogleVideo couldn’t get this video',true)}).catch(function(e){fail('gv','GoogleVideo couldn’t get this video',true)})}
+ function start(which,allowFb){if(!tokOk())return;mark(which);load();
+  if(which==='yt'){ytp();return}
+  if(which==='gv'){gvPlay();return}
+  var n=which==='scratch'?2:which==='kahoot'?3:1,nm=which==='scratch'?'Scratch':which==='kahoot'?'Kahoot':'Edu Premium';
+  eduParams(n).then(function(p){if(tokOk())frame(eduUrl(id,p))},function(){fail(which,'The '+nm+' player isn’t available right now',allowFb)})}
  start(pref(),true)}
 function renderWatch(){var my=++ptok,v=view.v,id=v.id,s=v.snippet||{};addHist(v);
- main.onscroll=null;main.innerHTML='<div class="watch"><div id="wcol"><div class="vp" id="vp"></div><div class="wt" id="wt">'+esc(s.title||'')+'</div><div class="wo" id="wo"></div><div class="ds hide" id="ds"></div><div id="cms"></div></div><div><div class="rl" id="rl">'+skel(0)+'</div></div></div>';
+ main.onscroll=null;main.innerHTML='<div class="watch"><div id="wcol"><div class="vp" id="vp"></div><div class="pbar" id="pbar"></div><div class="wt" id="wt">'+esc(s.title||'')+'</div><div class="wo" id="wo"></div><div class="ds hide" id="ds"></div><div id="cms"></div></div><div><div class="rl" id="rl">'+skel(0)+'</div></div></div>';
  mountPlayer($('vp'),id,my);
  function fill(v){if(my!==ptok)return;view.v=v;s=v.snippet||{};addHist(v);var st=v.statistics||{},cid=cidOf(v),liked=inList('yt_liked',id),later=inList('yt_later',id);
   $('wt').textContent=s.title||'';
-  $('wo').innerHTML='<div class="wch" data-ch="'+esc(cid)+'" data-n="'+esc(s.channelTitle)+'">'+avatar(v)+'<div style="min-width:0"><b>'+esc(s.channelTitle)+'</b></div></div><button id="sb"></button><div class="wa"><button class="btn'+(liked?' on':'')+'" id="bl">'+svg(liked?'likeF':'like')+'<span>'+(st.likeCount!=null&&num(st.likeCount)?num(st.likeCount):'Like')+'</span></button><button class="btn" id="bs">'+svg('share')+'Share</button><button class="btn" id="bd">'+svg('dl')+'Download</button><button class="btn'+(later?' on':'')+'" id="bv">'+svg(later?'saveF':'save')+'<span>'+(later?'Saved':'Save')+'</span></button></div>';
+  $('wo').innerHTML='<div class="wch" data-ch="'+esc(cid)+'" data-n="'+esc(s.channelTitle)+'">'+avatar(v)+'<div style="min-width:0"><b>'+esc(s.channelTitle)+'</b></div></div><button id="sb"></button><div class="wa"><button class="btn'+(liked?' on':'')+'" id="bl">'+svg(liked?'likeF':'like')+'<span>'+(st.likeCount!=null&&num(st.likeCount)?num(st.likeCount):'Like')+'</span></button><button class="btn" id="bs">'+svg('share')+'Share</button><button class="btn'+(later?' on':'')+'" id="bv">'+svg(later?'saveF':'save')+'<span>'+(later?'Saved':'Save')+'</span></button></div>';
   var sb=$('sb'),ch={id:cid,title:s.channelTitle,img:v._av||''};if(cid){subBtn(cid,sb);sb.onclick=function(){toggleSub(ch);subBtn(cid,sb)}}else sb.className='hide';
   $('wo').onclick=function(e){var c=e.target.closest('.wch');if(c&&c.dataset.ch)go({kind:'chan',id:c.dataset.ch,name:c.dataset.n})};
   $('bl').onclick=function(){var on=toggleList('yt_liked',v);this.classList.toggle('on',on);this.querySelector('svg').innerHTML=on?IC.likeF:IC.like};
   $('bv').onclick=function(){var on=toggleList('yt_later',v);this.classList.toggle('on',on);this.querySelector('svg').innerHTML=on?IC.saveF:IC.save;this.querySelector('span').textContent=on?'Saved':'Save'};
   $('bs').onclick=function(){var u='https://www.youtube.com/watch?v='+id,l=this.lastChild;function ok(){l.textContent='Copied';setTimeout(function(){l.textContent='Share'},1500)}function old(){var t=document.createElement('textarea');t.value=u;t.style.cssText='position:fixed;opacity:0';document.body.appendChild(t);t.select();try{document.execCommand('copy');ok()}catch(e){}t.remove()}try{navigator.clipboard.writeText(u).then(ok,old)}catch(e){old()}};
-  $('bd').onclick=function(){var b=this;function save(r){var a=document.createElement('a');a.href=r.url;a.download=r.name;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
-   if(resolved[id]){save(resolved[id]);return}var l=b.lastChild;l.textContent='Getting file…';cobalt(id).then(function(r){resolved[id]=r;l.textContent='Download';save(r)},function(e){l.textContent=e.message.length>34?'Download failed':e.message;setTimeout(function(){l.textContent='Download'},3000)})};
   var d=$('ds');d.classList.remove('hide');var desc=s.description||'',head=(st.viewCount!=null&&num(st.viewCount)?num(st.viewCount)+' views':'')+(ago(s.publishedAt)?'  '+ago(s.publishedAt):'');
   d.innerHTML='<b>'+esc(head||'Description')+'</b><div class="tx">'+esc(desc||'No description.')+'</div>'+(desc.length>120?'<div class="mo">…more</div>':'');
   d.onclick=function(){var o=d.classList.toggle('open');var m=d.querySelector('.mo');if(m)m.textContent=o?'Show less':'…more'};
@@ -401,12 +410,7 @@ function opts(a,v){return a.map(function(o){return'<option value="'+esc(o[0])+'"
 function openSet(){var ov=$('ov');
  ov.innerHTML='<div class="dlg" role="dialog" aria-label="Settings"><div class="dh">Settings<button class="ibtn" id="sx">'+svg('x')+'</button></div>'+
  '<div class="dg"><div class="dgt">Player</div>'+
- '<div class="dr"><div><b>Player</b><small>Cobalt is the main player, Chocolatemoo the backup, YouTube the last try.</small></div><select id="s_pl">'+opts([['cobalt','Cobalt'],['choco','Chocolatemoo'],['yt','YouTube (last resort)']],pref())+'</select></div>'+
- '<div class="dr"><div><b>Switch automatically</b><small>If Cobalt fails, play with Chocolatemoo instead</small></div><button class="tg'+(cfg('ytFallback')==='off'?'':' on')+'" id="s_fb"></button></div>'+
- '<div class="dr"><div><b>Cobalt quality</b><small>Higher takes longer to start</small></div><select id="s_q">'+opts([['360','360p'],['480','480p'],['720','720p'],['1080','1080p'],['1440','1440p'],['max','Highest']],cfg('ytCobaltQ')||'1080')+'</select></div>'+
- '<div class="dr col"><div><b>Cobalt API</b><small>The server that fetches the video</small></div><input id="s_cu" placeholder="https://xenon.zone" value="'+esc(cfg('ytCobaltUrl')||'https://xenon.zone')+'"></div>'+
- '<div class="dr col"><div><b>Cobalt API key</b><small>Only needed if your cobalt server asks for one</small></div><input id="s_ck" type="password" placeholder="Optional" value="'+esc(cfg('ytCobaltKey')||'')+'"></div>'+
- '<div class="dr col"><div><b>Chocolatemoo address</b><small>{id} becomes the video id</small></div><input id="s_ch" value="'+esc(cfg('ytChocoUrl')&&!/chocolatemoo53\.com\/watch\?v=\{id\}\s*$/i.test(cfg('ytChocoUrl'))?cfg('ytChocoUrl'):'https://yt.chocolatemoo53.com/embed/{id}')+'"></div>'+
+ '<div class="dr"><div><b>Default player</b><small>Scratch plays first. You can switch players under any video. If one can’t start, the YouTube player takes over.</small></div><select id="s_pl">'+opts(PLAYERS.map(function(x){return[x[0],x[0]==='yt'?'YouTube (official)':x[1]]}),pref())+'</select></div>'+
  '<div class="dgt">Browsing</div>'+
  '<div class="dr"><div><b>Data source</b><small>Where search results and video info come from</small></div><select id="s_sv">'+opts([['auto','Automatic'],['yt','YouTube'],['nk','YouTube (no key)'],['inv','Invidious'],['piped','Piped']],cfg('ytServer')||'auto')+'</select></div>'+
  '<div class="dr"><div><b>Region</b><small>Used for trending videos</small></div><select id="s_rg">'+opts(RG,REG())+'</select></div>'+
@@ -415,9 +419,9 @@ function openSet(){var ov=$('ov');
  ov.onclick=function(e){if(e.target===ov)closeSet()};$('sx').onclick=closeSet;
  var dirty=false;
  function on(id,k,fn){$(id).onchange=function(){setCfg(k,fn?fn(this):this.value);dirty=true;if(id==='s_pl'&&view.kind==='watch')render()}}
- on('s_pl','ytPlayer');on('s_q','ytCobaltQ');on('s_cu','ytCobaltUrl',function(i){return i.value.trim()});on('s_ck','ytCobaltKey',function(i){return i.value.trim()});on('s_ch','ytChocoUrl',function(i){return i.value.trim()});
+ on('s_pl','ytPlayer');
  $('s_sv').onchange=function(){setCfg('ytServer',this.value);if(view.kind!=='watch')render()};$('s_rg').onchange=function(){setCfg('youtubeRegion',this.value);if(view.kind==='home')render()};$('s_sf').onchange=function(){setCfg('youtubeSafe',this.value)};
- $('s_fb').onclick=function(){var off=this.classList.contains('on');this.classList.toggle('on',!off);setCfg('ytFallback',off?'off':'on')}}
+}
 function closeSet(){$('ov').classList.add('hide');$('ov').innerHTML=''}
 /* ---------- go ---------- */
 view=null;go({kind:'home',cat:''},false);setSide(!narrow());

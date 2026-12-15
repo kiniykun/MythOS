@@ -6,15 +6,11 @@ services:
     dockerfilePath: ./server/Dockerfile
     dockerContext: .
     envVars:
-      - key: OPENROUTER_API_KEY
-        sync: false
-      - key: AI_MODEL
-        sync: false
       - key: UPSTASH_REDIS_REST_URL
         sync: false
       - key: UPSTASH_REDIS_REST_TOKEN
         sync: false
       - key: ADMIN_KEY
         generateValue: true
-      - key: SJ_ORIGINS
-        sync: false
+      # SJ_ORIGINS is left unset on purpose: every clone of MythOS may use this server for Drift.
+      # Add SJ_ORIGINS here (self, or a comma separated list of addresses) to lock it down.

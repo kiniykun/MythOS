@@ -114,7 +114,7 @@ function handle(req, res) {
   // only pages served by this same site may use the proxy (keeps it from being an open proxy for everyone)
   const ref = req.headers.referer || '';
   let okRef = false; try { okRef = new URL(ref).host === req.headers.host; } catch (e) {}
-  if (!okRef) return fail(res, 403, 'Open this through the Drift browser.');
+  if (!okRef && sjLocked()) return fail(res, 403, 'Open this through the Drift browser.');
 
   const chunks = []; let size = 0, dead = false;
   req.on('data', c => { size += c.length; if (size > MAX_REQ) { dead = true; req.destroy(); } else chunks.push(c); });
@@ -169,15 +169,24 @@ function handle(req, res) {
    Scramjet runs in the browser and rewrites pages there; it only needs something to make the real network requests.
    The browser POSTs  [4-byte length][JSON {u,m,h:[[name,value]]}][request body]  and gets back
    [4-byte length][JSON {s,t,h:[[name,value]]}][response body, already decompressed]. Redirects are NOT followed here (Scramjet does that). */
-/* Who may use /sjt and /sjws from a browser: this server's own address, plus any site listed in SJ_ORIGINS
-   (comma separated, like https://my-site.com,https://my-clone.pages.dev). Anything else is refused, so nobody else can borrow your relay. */
+/* Who may use /sjt and /sjws from a browser.
+   By default any site may, so a clone of MythOS on another address (GitHub Pages, Netlify, Cloudflare Pages, your own domain...) can use this server for Drift with no setup.
+   To lock it down, set SJ_ORIGINS on the server: 'self' = only this server's own address, or a comma separated list like https://my-site.com,https://my-clone.pages.dev
+   (this server's own address is always allowed). */
+function sjLocked() {
+  const ok = String(process.env.SJ_ORIGINS || '').split(',').map(x => x.trim().replace(/\/+$/, '').toLowerCase()).filter(Boolean);
+  return ok.length && ok.indexOf('*') < 0 ? ok : null;
+}
 function sjOrigin(req) {
   let o = '';
-  try { o = new URL(req.headers.origin || req.headers.referer || '').origin.toLowerCase(); } catch (e) { return ''; }
+  try { o = new URL(req.headers.origin || req.headers.referer || '').origin.toLowerCase(); } catch (e) {}
+  const ok = sjLocked();
+  if (!ok) return o || '*';                      // not locked down: every clone may use it, even with no Origin header or an opaque ('null') one
+  if (!o) return '';
   let same = false;
   try { same = new URL(o).host.toLowerCase() === String(req.headers.host || '').toLowerCase(); } catch (e) {}
   if (same) return o;
-  const ok = String(process.env.SJ_ORIGINS || '').split(',').map(x => x.trim().replace(/\/+$/, '').toLowerCase()).filter(Boolean);
+  if (ok.length === 1 && ok[0] === 'self') return '';
   return ok.indexOf(o) > -1 ? o : '';
 }
 const SJ_DROP = new Set(['host', 'connection', 'content-length', 'accept-encoding', 'transfer-encoding', 'keep-alive', 'upgrade', 'te', 'proxy-connection']);
@@ -187,7 +196,7 @@ function sjt(req, res) {
   const fail = (c, m) => { if (res.headersSent) return res.end(); res.writeHead(c, Object.assign({ 'Content-Type': 'text/plain' }, cors)); res.end(m); };
   if (req.method === 'OPTIONS' && org) { res.writeHead(204, Object.assign({ 'Access-Control-Allow-Methods': 'POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' }, cors)); return res.end(); }
   if (req.method !== 'POST') return fail(405, 'POST only');
-  if (!org) { if (!res.headersSent) { res.writeHead(403, { 'Content-Type': 'text/plain', 'Access-Control-Allow-Origin': '*', 'Vary': 'Origin' }); res.end('This site is not allowed to use this server. Add its address to SJ_ORIGINS on the server.'); } return; }
+  if (!org) { if (!res.headersSent) { res.writeHead(403, { 'Content-Type': 'text/plain', 'Access-Control-Allow-Origin': '*', 'Vary': 'Origin' }); res.end('This site is not allowed to use this server. Add its address to SJ_ORIGINS on the server, or remove SJ_ORIGINS to allow any site.'); } return; }
   const chunks = []; let size = 0, dead = false;
   req.on('data', c => { size += c.length; if (size > MAX_REQ) { dead = true; req.destroy(); } else chunks.push(c); });
   req.on('end', () => {
@@ -333,40 +342,6 @@ function deezer(req, res) {
   }).on('error', () => { res.writeHead(502); res.end('{}'); }).on('timeout', function () { this.destroy(); });
 }
 
-/* Assistant relay: the AI key lives only in the server's environment (AI_KEY, AI_BASE, AI_MODEL) and is never sent to the browser */
-const _aiHits = new Map();
-function ai(req, res) {
-  /* only MythOS itself (this server's own address, plus anything listed in AI_ORIGINS) may use the Assistant from a browser */
-  const origin = req.headers.origin || '', host = req.headers.host || '';
-  const okOrigins = String(process.env.AI_ORIGINS || '').split(',').map(x => x.trim().replace(/\/+$/, '')).filter(Boolean);
-  const sameHost = origin.replace(/^https?:\/\//, '') === host;
-  const allowed = !origin || sameHost || okOrigins.indexOf(origin) > -1;
-  const cors = allowed && origin ? { 'Access-Control-Allow-Origin': origin, 'Vary': 'Origin', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'POST,OPTIONS' } : { 'Vary': 'Origin' };
-  const fail = (c, m) => { res.writeHead(c, Object.assign({ 'Content-Type': 'application/json' }, cors)); res.end(JSON.stringify({ error: { message: m } })); };
-  if (!allowed) return fail(403, 'This site is not allowed to use the Assistant.');
-  if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
-  if (req.method !== 'POST') return fail(405, 'Use POST.');
-  const orKey = process.env.OPENROUTER_API_KEY, key = process.env.AI_KEY || orKey, base = (process.env.AI_BASE || (orKey && !process.env.AI_KEY ? 'https://openrouter.ai/api/v1' : 'https://api.openai.com/v1')).replace(/\/+$/, '');
-  if (!key) return fail(503, 'The Assistant is not switched on for this server yet.');
-  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim(), now = Date.now();
-  const hits = (_aiHits.get(ip) || []).filter(t => now - t < 60000); hits.push(now); _aiHits.set(ip, hits);
-  if (hits.length > (+process.env.AI_RPM || 20)) return fail(429, 'Slow down a little, then try again.');
-  let body = '', big = false;
-  req.on('data', c => { body += c; if (body.length > 300000) { big = true; req.destroy(); } });
-  req.on('end', () => {
-    if (big) return;
-    let j; try { j = JSON.parse(body); } catch (e) { return fail(400, 'Bad request.'); }
-    const msgs = (Array.isArray(j.messages) ? j.messages : []).slice(-40).map(m => ({ role: m.role === 'assistant' ? 'assistant' : m.role === 'system' ? 'system' : 'user', content: String(m.content || '').slice(0, 20000) }));
-    const out = JSON.stringify({ model: process.env.AI_MODEL || (orKey && !process.env.AI_KEY ? 'anthropic/claude-sonnet-4.6' : 'gpt-4o-mini'), max_tokens: 4096, stream: true, messages: msgs });
-    const u = new URL(base + '/chat/completions'), lib = u.protocol === 'http:' ? require('http') : require('https');
-    const up = lib.request(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key, 'Content-Length': Buffer.byteLength(out) } }, r => {
-      res.writeHead(r.statusCode, Object.assign({ 'Content-Type': r.headers['content-type'] || 'text/event-stream', 'Cache-Control': 'no-cache' }, cors)); r.pipe(res);
-    });
-    up.on('error', () => fail(502, 'Could not reach the AI service.'));
-    res.on('close', () => up.destroy());
-    up.end(out);
-  });
-}
 
 
 /* Extra lyrics sources for Music (NetEase and QQ Music). Browsers can't call these directly, so the server does it.
@@ -479,4 +454,4 @@ function crx(req, res) {
   })(first, 0);
 }
 
-module.exports = { sjt, sjws, handle, frameCheck, jamendo, deezer, ai, lyrics, favicon, crx };
+module.exports = { sjt, sjws, handle, frameCheck, jamendo, deezer, lyrics, favicon, crx };

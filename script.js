@@ -7,16 +7,17 @@ var _devBuildVer = "3.0.1";
 var APPS = {
     'explorer': {title: 'Files', path: 'script/Apps/Explorer/index.html', icon: 'Icons/explorer.svg', pinned: true},
     'settings': {title: 'Settings', path: 'script/Apps/Settings/index.html', icon: 'Icons/settings.png', pinned: true},
-    'music': {title: 'Myth Music', path: 'script/Apps/Music/index.html', icon: 'Icons/music.svg', pinned: true},
+    'music': {title: 'Myth Music', path: 'script/Apps/Music/index.html', pkg: 'music', icon: 'Icons/music.svg', pinned: true},
     'browser': {title: 'Drift', path: 'script/Apps/Browser/index.html', icon: 'Icons/drift.png', pinned: true},
     'xbox': {title: 'Xyth', path: 'pkg:xbox', pkg: 'xbox', icon: 'Icons/xbox.png', pinned: true},
-    'ai': {title: 'MythGPT', path: 'pkg:ai', pkg: 'ai', icon: 'Icons/ai.png', pinned: true},
+    'ai': {title: 'MythGPT', path: 'pkg:ai', pkg: 'ai', icon: 'Icons/ai.png?v=2', pinned: true},
     'carrot': {title: 'Minecraft Launcher', path: 'pkg:carrot', pkg: 'carrot', icon: 'Icons/carrot.png', pinned: true},
     'roblox': {title: 'Roblox', path: 'pkg:roblox', pkg: 'roblox', icon: 'Icons/roblox.png', pinned: true},
     'mythtv': {title: 'MythTV', path: 'pkg:mythtv', pkg: 'mythtv', icon: 'Icons/mythtv.svg', pinned: true},
     'store': {title: 'MythOS Store', path: 'script/Apps/Store/index.html', icon: 'Icons/store.svg', pinned: true},
-    'messages': {title: 'Messages', path: 'script/Apps/Messages/index.html', icon: 'Icons/messages.png', pinned: true},
-    'youtube': {title: 'YouTube', path: 'script/Apps/YouTube/index.html', icon: 'Icons/youtube.svg', pinned: true},
+    'messages': {title: 'Messages', path: 'script/Apps/Messages/index.html', pkg: 'messages', icon: 'Icons/messages.png', pinned: true},
+    'feedback': {title: 'Feedback', path: 'script/Apps/Feedback/index.html', pkg: 'feedback', icon: 'Icons/feedback.png', pinned: false, hidden: true, storeOnly: true},
+    'youtube': {title: 'YouTube', path: 'script/Apps/YouTube/index.html', pkg: 'youtube', icon: 'Icons/youtube.svg', pinned: true},
     'customize': {title: 'Customize', path: 'script/Apps/Customize/index.html', icon: 'Icons/customize.svg', pinned: false, hidden: true}
 };
 
@@ -34,6 +35,7 @@ window.MythosApps=(function(){
   list=[];save()}
  function save(){try{localStorage.setItem(KEY,JSON.stringify(list))}catch(e){}}
  Object.keys(BUILTIN_APPS).forEach(function(k){if(list.indexOf(k)<0)delete APPS[k]});
+ setTimeout(function(){fsApp('feedback',false)},0);
 
  function fsApp(id,add){try{var K='win_fs_v1',r=JSON.parse(localStorage.getItem(K));if(!r||r.t!=='d'||!r.c||!r.c.Apps)return;var d=r.c.Apps;
   Object.keys(d.c).forEach(function(n){if(d.c[n]&&d.c[n].k==='app'&&d.c[n].app===id)delete d.c[n]});
@@ -47,7 +49,7 @@ window.MythosApps=(function(){
   known:function(id){return !!BUILTIN_APPS[id]},
   has:function(id){return !!APPS[id]},
   list:function(){return list.slice()},
-  install:function(id){var a=BUILTIN_APPS[id];if(!a)return false;if(APPS[id])return true;a.pinned=true;APPS[id]=a;if(list.indexOf(id)<0)list.push(id);save();fsApp(id,true);
+  install:function(id){var a=BUILTIN_APPS[id];if(!a)return false;if(APPS[id])return true;a.pinned=!a.storeOnly;APPS[id]=a;if(list.indexOf(id)<0)list.push(id);save();if(a.storeOnly){try{syncPins();renderUI()}catch(e){}return true}fsApp(id,true);
    try{var s=slot();desktopLayout.push({type:'app',id:id,x:s.x,y:s.y});localStorage.setItem('cine_desktop_v2',JSON.stringify(desktopLayout))}catch(e){}
    try{syncPins();renderUI();loadDesktop()}catch(e){}return true},
   uninstall:function(id){if(!BUILTIN_APPS[id]||!APPS[id])return false;try{closeWindow(id)}catch(e){}delete APPS[id];list=list.filter(function(k){return k!==id});save();try{if(BUILTIN_APPS[id].pkg)MythosPkg.remove(id)}catch(e){}fsApp(id,false);
@@ -61,32 +63,46 @@ window.MythosPkg=(function(){
  function tx(mode,fn){return idb().then(function(d){return new Promise(function(ok,no){var t=d.transaction('p',mode),q=fn(t.objectStore('p'));t.oncomplete=function(){ok(q&&q.result)};t.onerror=function(){no(t.error)}})})}
  function apply(id,pk){window._PKG=window._PKG||{};_PKG[id]=pk.files;window._INLINE_APPS=window._INLINE_APPS||{};var a=APPS[id]||BUILTIN_APPS[id];_INLINE_APPS[a.path]=pk.html}
  var P={
-  download:function(id){return new Promise(function(ok,no){var s=document.createElement('script');s.src='script/Apps/Store/pkg/'+id+'.js';s.onload=function(){var pk=window._PKGS&&_PKGS[id];if(pk)ok(pk);else no(new Error('empty package'))};s.onerror=function(){no(new Error('could not download '+id))};document.head.appendChild(s)})},
-  save:function(id,pk){return tx('readwrite',function(o){return o.put(pk,id)}).then(function(){apply(id,pk)})},
+  download:function(id){return new Promise(function(ok,no){var s=document.createElement('script');s.src='script/Apps/Store/pkg/'+id+'.js?t='+Date.now();s.onload=function(){var pk=window._PKGS&&_PKGS[id];if(pk)ok(pk);else no(new Error('empty package'))};s.onerror=function(){no(new Error('could not download '+id))};document.head.appendChild(s)})},
+  save:function(id,pk){return tx('readwrite',function(o){return o.put(pk,id)}).then(function(){apply(id,pk);ready[id]=Promise.resolve(pk);if(pk.rev)_rset(id,pk.rev)})},
   load:function(id){return ready[id]||(ready[id]=tx('readonly',function(o){return o.get(id)}).then(function(pk){if(pk)apply(id,pk);return pk}))},
   remove:function(id){ready[id]=null;try{var a=BUILTIN_APPS[id];if(a)delete _INLINE_APPS[a.path];if(window._PKG)delete _PKG[id];if(window._PKGS)delete _PKGS[id]}catch(e){}return tx('readwrite',function(o){return o.delete(id)}).catch(function(){})}
  };return P})();
 /* Store app versions: bump an app's number here when its files change. Installed copies below that number show "Update" in the Store. */
-var APP_VER={ai:'1.1.0',xbox:'1.4.7',mythtv:'1.0.1',carrot:'1.0.2',roblox:'1.0.0'};
+var APP_VER={ai:'2.3.1',xbox:'1.4.8',mythtv:'1.0.1',carrot:'1.0.2',roblox:'1.0.0',music:'1.0.1',youtube:'1.0.0',messages:'1.0.0'};
 function _vc(a,b){a=String(a).split('.');b=String(b).split('.');for(var i=0;i<3;i++){var x=+a[i]||0,y=+b[i]||0;if(x!==y)return x<y?-1:1}return 0}
 function _vget(){try{return JSON.parse(localStorage.getItem('app_ver_v1')||'{}')}catch(e){return{}}}
 function _vset(id,v){try{var m=_vget();m[id]=v;localStorage.setItem('app_ver_v1',JSON.stringify(m))}catch(e){}}
 MythosApps.latest=function(id){return APP_VER[id]||null};
 MythosApps.installedVer=function(id){return _vget()[id]||'1.0.0'};
-MythosApps.outdated=function(id){var a=BUILTIN_APPS[id];return !!(a&&a.pkg&&APP_VER[id]&&MythosApps.has(id)&&_vc(MythosApps.installedVer(id),APP_VER[id])<0)};
+/* Every change to an app changes its fingerprint (APP_REV, written by build-inline.py), so an app shows "Update" whenever its files changed, with no number to remember */
+function _rget(){try{return JSON.parse(localStorage.getItem('app_rev_v1')||'{}')}catch(e){return{}}}
+function _rset(id,r){try{var m=_rget();m[id]=r;localStorage.setItem('app_rev_v1',JSON.stringify(m))}catch(e){}}
+MythosApps.latestRev=function(id){return (window.APP_REV||{})[id]||null};
+MythosApps.outdated=function(id){var a=BUILTIN_APPS[id];if(!(a&&a.pkg&&MythosApps.has(id)))return false;
+ if(APP_VER[id]&&_vc(MythosApps.installedVer(id),APP_VER[id])<0)return true;
+ var L=MythosApps.latestRev(id);if(!L)return false;var I=_rget()[id];
+ if(!I){_rset(id,L);return false}/* installed before fingerprints existed and the version number says it is current: start counting from now */
+ return I!==L};
+MythosApps.updateNote=function(id){var i=MythosApps.installedVer(id),l=MythosApps.latest(id);return l&&_vc(i,l)<0?'Version '+i+' \u2192 '+l:'New changes available'};
+/* ask the server what the newest app fingerprints are (no OS update needed), then say which apps are behind */
+MythosApps.check=function(){return fetch('app-rev.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){if(j&&typeof j==='object')window.APP_REV=j}).catch(function(){}).then(function(){return MythosApps.updatable()})};
 MythosApps.updatable=function(){return MythosApps.list().filter(MythosApps.outdated)};
 MythosApps.installPkg=function(id){var a=BUILTIN_APPS[id];if(!a||!a.pkg)return Promise.resolve(MythosApps.install(id));return MythosPkg.download(a.pkg).then(function(pk){return MythosPkg.save(id,pk)}).then(function(){if(APP_VER[id])_vset(id,APP_VER[id]);return MythosApps.install(id)})};
 /* update in place: new files are downloaded over the old ones. Your data (games, chats, settings) stays. */
 MythosApps.update=function(id){var a=BUILTIN_APPS[id];if(!a||!a.pkg||!MythosApps.has(id))return Promise.reject(new Error('not installed'));
  var was=null;try{was=get(id)}catch(e){}
  return MythosPkg.download(a.pkg).then(function(pk){return MythosPkg.save(id,pk)}).then(function(){_vset(id,APP_VER[id]||'1.0.0');return{running:!!was}})};
-MythosApps.list().forEach(function(id){var a=BUILTIN_APPS[id];if(a&&a.pkg)MythosPkg.load(id)});
+/* make sure an installed app's files are really here; if not (for example Music from before it became updatable), fetch them quietly */
+MythosPkg.ensure=function(id){var a=BUILTIN_APPS[id];if(!a||!a.pkg)return Promise.resolve(null);
+ return MythosPkg.load(id).then(function(pk){if(pk)return pk;return MythosPkg.download(a.pkg).then(function(p){return MythosPkg.save(id,p).then(function(){return p})})}).catch(function(){return null})};
+MythosApps.list().forEach(function(id){var a=BUILTIN_APPS[id];if(a&&a.pkg)MythosPkg.ensure(id)});
 
 var savedPins = localStorage.getItem('c_pins_v2');
 if(savedPins) {
     let p = JSON.parse(savedPins);
     for(let k in p) {
-        if(APPS[k]) APPS[k].pinned = p[k];
+        if(APPS[k]) APPS[k].pinned = !APPS[k].storeOnly && p[k];
     }
 }
 
@@ -114,13 +130,15 @@ var sysConfig = JSON.parse(localStorage.getItem('cine_sys_config')) || {};
 if(sysConfig.optBg === undefined) sysConfig.optBg = false;
 if(sysConfig.shortBoot === undefined) sysConfig.shortBoot = false;
 if(sysConfig.wpLoop === undefined) sysConfig.wpLoop = false;
-if(sysConfig.idleLock === undefined) sysConfig.idleLock = false; 
+if(sysConfig.idleLock === undefined) sysConfig.idleLock = true;
+if(sysConfig.lockOnTab === undefined) sysConfig.lockOnTab = true;
 if(sysConfig.redirectConfirm === undefined) sysConfig.redirectConfirm = false; 
 if(!sysConfig.panicKey) sysConfig.panicKey = '`';
 if(!sysConfig.homeWallpaper) sysConfig.homeWallpaper = 'Bloom';
 if(!sysConfig.lockWallpaper) sysConfig.lockWallpaper = 'Bloom';
 (function(){var gone=['BlushingPink', 'BreadRun', 'CrimsonStare', 'CyanPlaylist', 'SunbeamGrove', 'RainyMushrooms', 'GoldenFields', 'TorchCave', 'CherrySunrise', 'RainyGraveyard', 'SnowyStreetlamp', 'MonoLotus', 'NightMetro', 'PetalLake', 'SeasideGaze'];['homeWallpaper','lockWallpaper'].forEach(function(k){if(gone.indexOf(sysConfig[k])>-1)sysConfig[k]='Bloom'})})();
 window.BOOT_ICONS=[
+    {id:'ball',name:'Ball',src:'Icons/boot/ball.gif'},
     {id:'gem',name:'Gem',src:'Icons/boot-anim.gif'},
     {id:'spider',name:'Spider',src:'Icons/boot/spider.gif'},
     {id:'globe',name:'Earth',src:'Icons/boot/globe.gif'},
@@ -130,7 +148,7 @@ window.BOOT_ICONS=[
     {id:'knuckles',name:'Red runner',src:'Icons/boot/knuckles.gif'}
 ];
 window.applyBootIcon = function(){
-    var id = sysConfig.bootIcon || 'gem', d = window.BOOT_ICONS.filter(function(b){return b.id === id})[0] || window.BOOT_ICONS[0];
+    var id = sysConfig.bootIcon || 'ball', d = window.BOOT_ICONS.filter(function(b){return b.id === id})[0] || window.BOOT_ICONS[0];
     var im = document.querySelector('#win-boot .win-logo');
     if(im && im.getAttribute('src') !== d.src) im.setAttribute('src', d.src);
 };
@@ -500,13 +518,14 @@ var idleTime = 0;
 function resetIdle() { idleTime = 0; }
 document.addEventListener('mousemove', resetIdle);
 document.addEventListener('keypress', resetIdle);
+['keydown','pointerdown','wheel','touchstart'].forEach(function(ev){ document.addEventListener(ev, resetIdle, {passive:true, capture:true}); });
 
 setInterval(function() {
     idleTime++;
     let scr = document.getElementById('lock-screen');
     if(sysConfig.idleLock && idleTime >= ((sysConfig.idleMinutes||3)*60) && !scr.classList.contains('active') && !bootActive) {
-        if(isMediaPlaying) {
-            idleTime = 0; 
+        if(window.softLock && window.softLock('idle')) {
+            idleTime = 0;
         } else {
             isDesktopActive = false;
             scr.classList.remove('slide-up');
@@ -653,8 +672,12 @@ function openWindow(id) {
                         <label class="switch"><input type="checkbox" id="chk-boot" onchange="window.parent.updateSysSetting('shortBoot',this.checked)"><span class="slider"></span></label>
                     </div>
                     <div class="setting-card">
-                        <div class="setting-text"><b>Idle Lock Screen</b><small>Locks system when away for 3 minutes</small></div>
+                        <div class="setting-text"><b>Idle Lock Screen</b><small>Locks when you are away for 3 minutes, even while music plays</small></div>
                         <label class="switch"><input type="checkbox" id="chk-idle" onchange="window.parent.updateSysSetting('idleLock',this.checked)"><span class="slider"></span></label>
+                    </div>
+                    <div class="setting-card">
+                        <div class="setting-text"><b>Lock When Switching Tabs</b><small>Locks when you come back from another tab. Music keeps playing</small></div>
+                        <label class="switch"><input type="checkbox" id="chk-tab" onchange="window.parent.updateSysSetting('lockOnTab',this.checked)"><span class="slider"></span></label>
                     </div>
                     <div class="setting-card">
                         <div class="setting-text"><b>Redirect Confirmation</b><small>Helps Protect Against GoGuardian tracking!</small></div>
@@ -678,6 +701,7 @@ function openWindow(id) {
                         document.getElementById('chk-bg').checked = prefs.optBg;
                         document.getElementById('chk-boot').checked = prefs.shortBoot;
                         document.getElementById('chk-idle').checked = prefs.idleLock;
+                        document.getElementById('chk-tab').checked = prefs.lockOnTab !== false;
                         document.getElementById('chk-redir').checked = prefs.redirectConfirm;
                         document.getElementById('cloak-select').value = prefs.cloak;
                         document.getElementById('panic-input').value = prefs.panicKey;
@@ -787,6 +811,7 @@ function loadDesktop() {
     for(let j=0; j<ex.length; j++) ex[j].remove();
     
     desktopLayout.forEach(function(item, idx) {
+        if(item.type==='app'&&APPS[item.id]&&APPS[item.id].storeOnly) return;
         let d = document.createElement('div');
         d.className = 'desktop-app';
         d.style.left = item.x + 'px';
@@ -1240,7 +1265,7 @@ t.src='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.o
 (function(){
 var DOCK=52, MINW=340, MINH=240;
 var geo={}; try{geo=JSON.parse(localStorage.getItem('cine_wm2'))||{}}catch(e){}
-var SIZES={cine:[1180,720],term:[980,640],files:[920,660],web:[1100,700],settings:[980,680],explorer:[1000,640],store:[1180,740],messages:[980,640],xbox:[1180,720],roblox:[1180,740],mythtv:[1180,740],carrot:[1180,740],youtube:[1100,700],music:[980,660],browser:[1180,740],ai:[980,700],customize:[900,640]};
+var SIZES={cine:[1180,720],term:[980,640],files:[920,660],web:[1100,700],settings:[980,680],explorer:[1000,640],store:[1180,740],messages:[980,640],xbox:[1180,720],roblox:[1180,740],mythtv:[1180,740],carrot:[1180,740],youtube:[1100,700],music:[980,660],browser:[1180,740],ai:[980,700],customize:[900,640],'game-roblox-player':[1180,740]};
 function save(){try{localStorage.setItem('cine_wm2',JSON.stringify(geo))}catch(e){}}
 function WA(){var d=document.getElementById('dock-container'),dh=d&&d.offsetHeight;if(!dh||dh>90)dh=48;if(document.documentElement.classList.contains('tb-auto'))dh=0;if(document.documentElement.getAttribute('data-tbstyle')==='mac')dh=0;return {w:window.innerWidth,h:window.innerHeight-Math.round(dh)}}
 function get(id){return document.getElementById('win-'+id)}
@@ -1789,7 +1814,7 @@ PAGES.push({r:function(c,next){
   function show(){$('omM').classList.toggle('on',mode==='ms');$('omL').classList.toggle('on',mode==='local');$('opL').style.display=mode==='local'?'':'none';$('opM').style.display=mode==='ms'?'':'none';$('oerr').textContent=''}
   $('omM').onclick=function(){mode='ms';show()};$('omL').onclick=function(){mode='local';show();i.focus()};
   function prev(){var p=$('oprev');p.style.backgroundImage=st.avatarImg?'url('+st.avatarImg+')':'';p.classList.toggle('has',!!st.avatarImg);$('orem').style.display=st.avatarImg?'':'none'}prev();
-  $('oupl').onclick=function(){oobePick('image',function(d){st.avatarImg=d;prev();$('oerr').textContent=''})};
+  $('oupl').onclick=function(){$('oaf').click()};
   $('oaf').onchange=function(){var f=this.files[0];this.value='';if(!f)return;resizeAvatar(f).then(function(d){st.avatarImg=d;prev();$('oerr').textContent=''},function(e){$('oerr').textContent=e.message})};
   $('orem').onclick=function(){st.avatarImg='';prev()};
   var ci=$('omcid');ci.value=sysConfig.msClientId||window.WINDOPE_MS_CLIENT_ID||'';
@@ -1883,7 +1908,7 @@ function finishText(){
 function finish(){
   var nm=st.user||'Player 1';st.user=nm;
   try{localStorage.setItem(KEY,JSON.stringify({done:1,device:st.device,user:nm,avatar:st.avatar}))}catch(e){}
-  updateSysSetting('userName',nm);updateSysSetting('deviceName',st.device);updateSysSetting('accountType',st.ms?'Microsoft account':'Local account');updateSysSetting('userEmail',st.ms?st.ms.email:'');updateSysSetting('msLinked',!!st.ms);updateSysSetting('srvToken',st.ms&&st.ms.srvToken?st.ms.srvToken:'');updateSysSetting('avatarImg',st.avatarImg||'');updateSysSetting('theme',st.theme);updateSysSetting('accent',st.accent);updateSysSetting('corners',st.corners);updateSysSetting('noGlass',!st.glass);updateSysSetting('clock24',st.clock24);
+  updateSysSetting('userName',nm);updateSysSetting('deviceName',st.device);updateSysSetting('accountType',st.ms?'Microsoft account':'Local account');updateSysSetting('userEmail',st.ms?st.ms.email:'');updateSysSetting('msLinked',!!st.ms);updateSysSetting('msProfile',st.ms&&st.ms.profile?st.ms.profile:null);updateSysSetting('srvToken',st.ms&&st.ms.srvToken?st.ms.srvToken:'');updateSysSetting('avatarImg',st.avatarImg||'');updateSysSetting('theme',st.theme);updateSysSetting('accent',st.accent);updateSysSetting('corners',st.corners);updateSysSetting('noGlass',!st.glass);updateSysSetting('clock24',st.clock24);
   if(window.applyUser)applyUser();
   $('ostat').style.opacity=0;finishText();
   setTimeout(function(){enter()},3000);
@@ -1972,6 +1997,16 @@ var SC='openid profile email User.Read',AUTH='https://login.microsoftonline.com/
 window.msRedirectUri=function(){return location.origin+location.pathname};
 function rnd(n){var a=new Uint8Array(n);crypto.getRandomValues(a);return Array.from(a,function(b){return('0'+b.toString(16)).slice(-2)}).join('')}
 function b64(buf){return btoa(String.fromCharCode.apply(null,new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+var MSSEL='id,displayName,givenName,surname,mail,userPrincipalName,jobTitle,mobilePhone,businessPhones,officeLocation,preferredLanguage,city,state,country,postalCode,streetAddress,companyName,department,employeeId,employeeType,usageLocation,ageGroup,createdDateTime,accountEnabled,otherMails,imAddresses,userType,birthday,aboutMe,interests,skills,mySite,preferredName';
+function idClaims(j){try{var p=String(j||'').split('.')[1];if(!p)return{};p=p.replace(/-/g,'+').replace(/_/g,'/');while(p.length%4)p+='=';return JSON.parse(decodeURIComponent(escape(atob(p))))}catch(e){return{}}}
+/* turns the Graph reply (+ manager + sign-in token claims) into one tidy object, dropping empty fields */
+function msProfile(me,mg,idt){var c=idClaims(idt),o={};
+  Object.keys(me||{}).forEach(function(k){if(k.charAt(0)==='@')return;var v=me[k];if(v==null||v===''||(Array.isArray(v)&&!v.length))return;o[k]=v});
+  if(mg&&(mg.displayName||mg.mail))o.manager={name:mg.displayName||'',email:mg.mail||mg.userPrincipalName||'',title:mg.jobTitle||''};
+  o.name=o.displayName||c.name||'';o.email=o.mail||o.userPrincipalName||c.email||c.preferred_username||'';
+  if(c.tid)o.tenantId=c.tid;if(c.oid)o.objectId=c.oid;if(c.sub)o.subject=c.sub;if(c.preferred_username)o.username=c.preferred_username;if(c.idp)o.identityProvider=c.idp;
+  o.accountKind=c.tid==='9188040d-6c67-4c5b-b112-36a304b66dad'?'Personal Microsoft account':(c.tid?'Work or school account':'');
+  o.signedInAt=new Date().toISOString();return o}
 window.msSignIn=function(cid){
   cid=(cid||sysConfig.msClientId||window.WINDOPE_MS_CLIENT_ID||'').trim();
   if(!/^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(cid))return Promise.reject(new Error('Enter the Application (client) ID of your Azure app registration (it looks like 00000000-0000-0000-0000-000000000000).'));
@@ -1986,12 +2021,19 @@ window.msSignIn=function(cid){
       function on(e){if(e.origin!==location.origin||!e.data||!e.data.msauth||e.data.state!==state)return;clearInterval(t);window.removeEventListener('message',on);e.data.error?rej(new Error(e.data.error)):res(e.data.code)}
       window.addEventListener('message',on)})
   }).then(function(code){
-    return fetch(AUTH+'token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:cid,grant_type:'authorization_code',code:code,redirect_uri:redirect,code_verifier:ver,scope:SC})}).then(function(r){return r.json()}).then(function(t){if(!t.access_token)throw new Error(t.error_description||'Microsoft rejected the sign-in.');return t.access_token})
-  }).then(function(tk){
-    var H={Authorization:'Bearer '+tk};
-    return fetch('https://graph.microsoft.com/v1.0/me',{headers:H}).then(function(r){return r.json()}).then(function(me){
-      return fetch('https://graph.microsoft.com/v1.0/me/photo/$value',{headers:H}).then(function(r){return r.ok?r.blob():null}).catch(function(){return null}).then(function(bl){
-        return(bl?resizeAvatar(bl).catch(function(){return''}):Promise.resolve('')).then(function(img){return{name:me.displayName||'User',email:me.mail||me.userPrincipalName||'',img:img,tk:tk}})})})
+    return fetch(AUTH+'token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:cid,grant_type:'authorization_code',code:code,redirect_uri:redirect,code_verifier:ver,scope:SC})}).then(function(r){return r.json()}).then(function(t){if(!t.access_token)throw new Error(t.error_description||'Microsoft rejected the sign-in.');return{tk:t.access_token,idt:t.id_token||'',exp:t.expires_in||0}})
+  }).then(function(T){
+    var tk=T.tk,H={Authorization:'Bearer '+tk};
+    /* everything Microsoft will tell us about this account: the full Graph profile (falls back to the basic one if an account type doesn't support a field), the manager, the photo and the sign-in token's own claims */
+    function gj(u){return fetch(u,{headers:H}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
+    return gj('https://graph.microsoft.com/v1.0/me?$select='+MSSEL).then(function(me){return me||gj('https://graph.microsoft.com/v1.0/me')}).then(function(me){
+      me=me||{};
+      return Promise.all([gj('https://graph.microsoft.com/v1.0/me/manager?$select=displayName,mail,jobTitle,userPrincipalName'),
+        fetch('https://graph.microsoft.com/v1.0/me/photo/$value',{headers:H}).then(function(r){return r.ok?r.blob():null}).catch(function(){return null})]).then(function(x){
+        var mg=x[0],bl=x[1];
+        return(bl?resizeAvatar(bl).catch(function(){return''}):Promise.resolve('')).then(function(img){
+          var prof=msProfile(me,mg,T.idt);
+          return{name:me.displayName||prof.name||'User',email:me.mail||me.userPrincipalName||prof.email||'',img:img,profile:prof,tk:tk}})})})
   }).then(function(acct){if(cid!==window.WINDOPE_MS_CLIENT_ID)updateSysSetting('msClientId',cid);var t=acct.tk;delete acct.tk;return serverLogin(t).then(function(st){acct.srvToken=st;return acct},function(){acct.srvToken='';return acct})});
 };
 /* Xbox tokens: installing Xbox from the MythOS Store gives 10,000 tokens once. Games in the Xyth app are bought with tokens (GTA V = 500). */
@@ -2023,15 +2065,20 @@ window.msXboxLink=function(){
     return fetch(AUTH+'token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:cid,grant_type:'authorization_code',code:code,redirect_uri:redirect,code_verifier:ver,scope:XS})}).then(function(r){return r.json()}).then(function(t){if(!t.access_token)throw new Error(t.error_description||'Microsoft didn’t allow Xbox access.');return t.access_token})
   }).then(function(tk){
     return fetch(serverBase()+'/api/xbox-profile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:tk})}).then(function(r){return r.json().then(function(j){if(j&&j.gamertag)return j;throw new Error((j&&j.error)||'Couldn’t get your Xbox profile.')})},function(){throw new Error('Couldn’t reach the MythOS server to read your Xbox profile.')})
-  }).then(function(x){updateSysSetting('xboxTag',x.gamertag);updateSysSetting('xboxScore',x.gamerscore);updateSysSetting('xboxPic',x.pic||'');updateSysSetting('xboxNo',0);return x});
+  }).then(function(x){updateSysSetting('xboxTag',x.gamertag);updateSysSetting('xboxScore',x.gamerscore);updateSysSetting('xboxPic',x.pic||'');updateSysSetting('xboxNo',0);if(x.profile)updateSysSetting('xboxProfile',x.profile);return x});
 };
-window.msApply=function(a){updateSysSetting('userName',a.name);updateSysSetting('userEmail',a.email);updateSysSetting('accountType','Microsoft account');if(a.img)updateSysSetting('avatarImg',a.img);updateSysSetting('srvToken',a.srvToken||'');updateSysSetting('msLinked',true);applyUser()};
+window.msApply=function(a){updateSysSetting('userName',a.name);updateSysSetting('userEmail',a.email);updateSysSetting('accountType','Microsoft account');if(a.img)updateSysSetting('avatarImg',a.img);updateSysSetting('srvToken',a.srvToken||'');updateSysSetting('msLinked',true);if(a.profile)updateSysSetting('msProfile',a.profile);applyUser()};
 
 /* MythOS server (Messages + usage info). It checks your Microsoft token with Microsoft Graph and gives this OS a session token. */
 window.serverBase=function(){var d=window.WINDOPE_SERVER||(/^https?:$/.test(location.protocol)?location.origin:'http://localhost:8080');return String(sysConfig.serverUrl||d).trim().replace(/\/+$/,'')};
 function serverLogin(tk){if(!tk)return Promise.reject(0);var ctl=new AbortController(),to=setTimeout(function(){ctl.abort()},8000);
   return fetch(serverBase()+'/api/ms-login',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({token:tk})}).then(function(r){clearTimeout(to);return r.json().then(function(j){if(!r.ok||!j.token)throw 0;return j.token})},function(){clearTimeout(to);throw 0})}
-window.msSignOut=function(){var t=sysConfig.srvToken;if(t)fetch(serverBase()+'/api/logout',{method:'POST',headers:{Authorization:'Bearer '+t}}).catch(function(){});updateSysSetting('srvToken','');updateSysSetting('accountType','Local account');updateSysSetting('userEmail','');updateSysSetting('msLinked',false)};
+/* In-OS game window: loads play.html (served by the MythOS server) inside a normal MythOS window instead of a new browser tab. */
+window.openGameWindow=function(name,url,icon){var id='game-'+String(name).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+ APPS[id]={title:name,path:serverBase()+'/play.html?n='+encodeURIComponent(name)+'&u='+encodeURIComponent(url),icon:icon||'Icons/roblox.png',pinned:false,hidden:true,storeOnly:false};
+ var w=document.getElementById('win-'+id);if(w&&w.classList.contains('minimized'))w.classList.remove('minimized');
+ openWindow(id);return id};
+window.msSignOut=function(){var t=sysConfig.srvToken;if(t)fetch(serverBase()+'/api/logout',{method:'POST',headers:{Authorization:'Bearer '+t}}).catch(function(){});updateSysSetting('srvToken','');updateSysSetting('accountType','Local account');updateSysSetting('userEmail','');updateSysSetting('msLinked',false);updateSysSetting('msProfile',null);updateSysSetting('xboxProfile',null)};
 })();
 
 /* =====================  FILE STORE (any size, kept in IndexedDB)  ===================== */
@@ -2557,7 +2604,7 @@ window.pickImageFromFiles=function(cb,kind){
 /* =====================  APPS THAT HAVEN'T BEEN DOWNLOADED YET  ===================== */
 (function(){var o=window.openWindow;window.openWindow=function(id){
  if(window.MythosApps&&MythosApps.known(id)&&!APPS[id]){try{showNotification('MythOS Store','“'+((BUILTIN_APPS[id]||{}).title||id)+'” isn’t installed. Download it from the MythOS Store.')}catch(e){}return o.call(this,'store')}
- var pa=APPS[id];if(pa&&pa.pkg&&!(window._INLINE_APPS&&_INLINE_APPS[pa.path])){var me=this,ar=arguments;MythosPkg.load(id).then(function(pk){if(pk)o.apply(me,ar);else{try{MythosApps.uninstall(id);showNotification('MythOS Store','The files for “'+pa.title+'” are missing. Download it again from the Store.')}catch(e){}}});return}
+ var pa=APPS[id];if(pa&&pa.pkg&&!(window._INLINE_APPS&&_INLINE_APPS[pa.path])){var me=this,ar=arguments;MythosPkg.ensure(id).then(function(pk){if(pk)o.apply(me,ar);else{try{MythosApps.uninstall(id);showNotification('MythOS Store','The files for “'+pa.title+'” are missing. Download it again from the Store.')}catch(e){}}});return}
  return o.apply(this,arguments)}})();
 
 /* =====================  MOTION: everything animates, and it can't be switched off  ===================== */

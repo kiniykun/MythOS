@@ -106,41 +106,26 @@ async function telemetry(req, res, p) {
   return false;
 }
 
-// ---- Cobalt: turns a YouTube link into a direct stream/download url, so the browser never talks to cobalt (no CORS) or to Google ----
-const COBALT_HOSTS = ['https://xenon.zone', 'https://cjs.nz'];   // main server first, then the fallback
-const YT_HOST = /^(?:www\.|m\.|music\.)?(?:youtube\.com|youtube-nocookie\.com)$|^youtu\.be$/i;
-async function cobaltRoute(req, res) {
-  if (req.method !== 'POST') return send(res, 405, { ok: false, error: 'Use POST' });
-  if (limited('cobalt:' + ip(req), 60, 6e4)) return send(res, 429, { ok: false, error: 'Too many requests. Wait a minute and try again.' });
-  hit('cobalt:' + ip(req));
-  let b; try { b = await body(req, 4096); } catch (e) { return send(res, 400, { ok: false, error: 'That request didn’t look right.' }); }
-  let u; try { u = new URL(String(b.url || '').trim()); } catch (e) { return send(res, 400, { ok: false, error: 'That isn’t a valid link.' }); }
-  if (!/^https?:$/.test(u.protocol) || !YT_HOST.test(u.hostname)) return send(res, 400, { ok: false, error: 'Only YouTube links work here.' });
-  const mode = b.downloadMode === 'audio' ? 'audio' : 'auto';
-  const q = /^(144|240|360|480|720|1080|1440|2160|max)$/.test(String(b.videoQuality || '')) ? String(b.videoQuality) : '1080';
-  const payload = JSON.stringify({ url: u.href, downloadMode: mode, videoQuality: q, youtubeVideoCodec: 'h264', audioFormat: 'mp3', filenameStyle: 'basic' });
-  const headers = { Accept: 'application/json', 'Content-Type': 'application/json', 'User-Agent': 'MythOS/1.0' };
-  if (process.env.COBALT_API_KEY) headers.Authorization = 'Api-Key ' + process.env.COBALT_API_KEY;
-  let last = 'Cobalt couldn’t get this video';
-  for (const base of COBALT_HOSTS) {
-    try {
-      const r = await fetch(base + '/', { method: 'POST', headers, body: payload, signal: AbortSignal.timeout(20000) });
-      const j = await r.json().catch(() => null);
-      if (!j) { last = 'Cobalt sent a reply that isn’t valid (' + r.status + ')'; continue; }
-      if (j.status === 'tunnel' || j.status === 'redirect') return send(res, 200, { ok: true, status: j.status, url: j.url, filename: j.filename || '', server: base });
-      if (j.status === 'picker') { const p = (j.picker || []).find(x => x.type === 'video') || (j.picker || [])[0]; if (p && p.url) return send(res, 200, { ok: true, status: 'picker', url: p.url, filename: '', server: base }); }
-      const code = j.error && j.error.code ? String(j.error.code).replace(/^error\.api\./, '') : '';
-      last = code ? 'Cobalt: ' + code : last;
-    } catch (e) { last = e && e.name === 'TimeoutError' ? 'Cobalt took too long to answer' : 'Couldn’t reach the cobalt server'; }
-  }
-  return send(res, 502, { ok: false, error: last });
-}
-
 async function api(req, res, p) {
   if (req.method === 'OPTIONS') return send(res, 204, {});
   reqCount++;
   if (p === '/api/telemetry' || p.startsWith('/api/insights')) { const r = await telemetry(req, res, p); if (r !== false) return; }
-  if (p === '/api/cobalt') return cobaltRoute(req, res);
+  if (p === '/api/feedback') {
+    const FB = path.join(DATA, 'feedback.jsonl');
+    if (req.method === 'GET') {
+      if (!ADMIN_KEY || req.headers['x-admin-key'] !== ADMIN_KEY) return send(res, 401, { error: 'Admin key needed.' });
+      let l = []; try { l = fs.readFileSync(FB, 'utf8').split('\n').filter(Boolean).slice(-200).reverse().map(x => JSON.parse(x)); } catch (e) {}
+      return send(res, 200, { items: l });
+    }
+    if (req.method === 'POST') {
+      if (limited('fb:' + ip(req), 5, 6e5)) return send(res, 429, { error: 'Too many messages. Try again in a few minutes.' });
+      let b; try { b = await body(req, 8192); } catch (e) { return send(res, 400, { error: 'Bad request.' }); }
+      const text = clip(b.text, 2000).trim(); if (!text) return send(res, 400, { error: 'Write a message first.' });
+      hit('fb:' + ip(req));
+      try { if (fs.existsSync(FB) && fs.statSync(FB).size > 5e6) fs.renameSync(FB, FB + '.old'); fs.appendFileSync(FB, JSON.stringify({ t: Date.now(), kind: clip(b.kind, 20), name: clip(b.name, 40), ver: clip(b.ver, 20), text }) + '\n', { mode: 0o600 }); } catch (e) { return send(res, 500, { error: 'Couldn’t save.' }); }
+      return send(res, 200, { ok: true });
+    }
+  }
   if (p === '/api/health') return send(res, 200, { ok: true, service: 'windope' });
   if (p === '/api/status') { const a = authed(req), o = { ok: true, name: 'mythos', startedAt: STARTED, uptimeSec: Math.round((Date.now() - STARTED) / 1000), node: process.version };
     if (a) { o.accounts = Object.keys(users).length; o.sessions = Object.keys(sessions).length; o.servers = Object.keys(servers).length; o.requests = reqCount; } return send(res, 200, o); }
@@ -182,12 +167,14 @@ async function api(req, res, p) {
           return send(res, 200, { noXbox: true, error: code === '2148916233' ? 'This Microsoft account doesn’t have an Xbox profile yet.' : code === '2148916238' ? 'Child accounts need an adult to allow this in Xbox family settings.' : 'Couldn’t get an Xbox profile for this account.' }); }
         const xs = await x.json(), uhs = xs.DisplayClaims && xs.DisplayClaims.xui && xs.DisplayClaims.xui[0] && xs.DisplayClaims.xui[0].uhs;
         if (!uhs || !xs.Token) return send(res, 502, { error: 'Xbox sent something unexpected.' });
-        const pr = await fetch('https://profile.xboxlive.com/users/me/profile/settings?settings=Gamertag,GameDisplayPicRaw,Gamerscore', { headers: { Authorization: 'XBL3.0 x=' + uhs + ';' + xs.Token, 'x-xbl-contract-version': '3', Accept: 'application/json' }, signal: AbortSignal.timeout(10000) });
+        const pr = await fetch('https://profile.xboxlive.com/users/me/profile/settings?settings=Gamertag,GameDisplayPicRaw,Gamerscore,AccountTier,XboxOneRep,PreferredColor,RealName,FirstName,LastName,Bio,Location,ModernGamertag,ModernGamertagSuffix,UniqueModernGamertag,TenureLevel', { headers: { Authorization: 'XBL3.0 x=' + uhs + ';' + xs.Token, 'x-xbl-contract-version': '3', Accept: 'application/json' }, signal: AbortSignal.timeout(10000) });
         if (!pr.ok) return send(res, 502, { error: 'Couldn’t read the Xbox profile.' });
         const pj = await pr.json(), u = (pj.profileUsers && pj.profileUsers[0]) || {}, g = {};
         (u.settings || []).forEach(function (t) { g[t.id] = t.value; });
         const pic = /^https:\/\/[a-z0-9.-]+\.(xboxlive|microsoft|xbox)\.com\//i.test(String(g.GameDisplayPicRaw || '')) ? String(g.GameDisplayPicRaw).slice(0, 600) : '';
-        return send(res, 200, { gamertag: clean(g.Gamertag, 32), gamerscore: Math.max(0, parseInt(g.Gamerscore, 10) || 0), pic });
+        const profile = { gamertag: clean(g.Gamertag, 32), uniqueGamertag: clean(g.UniqueModernGamertag, 40), realName: clean(g.RealName || [g.FirstName, g.LastName].filter(Boolean).join(' '), 80), accountTier: clean(g.AccountTier, 20), reputation: clean(g.XboxOneRep, 30), tenure: clean(g.TenureLevel, 10), location: clean(g.Location, 80), bio: clean(g.Bio, 300), gamerscore: Math.max(0, parseInt(g.Gamerscore, 10) || 0) };
+        Object.keys(profile).forEach(k => { if (profile[k] === '' || profile[k] === 0 && k !== 'gamerscore') delete profile[k]; });
+        return send(res, 200, { gamertag: clean(g.Gamertag, 32), gamerscore: Math.max(0, parseInt(g.Gamerscore, 10) || 0), pic, profile });
       } catch (e) { return send(res, 502, { error: 'Couldn’t reach Xbox.' }); }
     }
     if (req.method === 'GET' && p === '/api/me') { const a = authed(req); return a ? send(res, 200, pub(a.user)) : send(res, 401, { error: 'Signed out.' }); }
@@ -254,7 +241,6 @@ function handle(req, res) {
   if (p.indexOf('\0') >= 0) { res.writeHead(400); return res.end(); }
   if (p === '/sjt') return guardRoute(() => require('./proxy').sjt(req, res), req, res);   // Scramjet transport relay
   if (p === '/px') return guardRoute(() => require('./proxy').handle(req, res), req, res);   // Drift browser proxy
-  if (p === '/ai') return guardRoute(() => require('./proxy').ai(req, res), req, res);   // Assistant (key stays on the server)
   if (p === '/lyr') return guardRoute(() => require('./proxy').lyrics(req, res), req, res);   // more lyrics sources for Music
   if (p === '/jam') return guardRoute(() => require('./proxy').jamendo(req, res), req, res);   // Jamendo lookups for Music
   if (p === '/dz') return guardRoute(() => require('./proxy').deezer(req, res), req, res);   // Deezer artist photos and covers for Music
@@ -265,6 +251,7 @@ function handle(req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
   if (p === '/insights') { res.writeHead(301, { Location: '/insights/' }); return res.end(); }
   if (p === '/insights/') return serveFile(req, res, path.join(PUB, 'insights', 'index.html'));
+  if (/^\/insights\/(base\.css|ins\.css|ins\.js)$/.test(p)) return serveFile(req, res, path.join(PUB, p));
   const rel = path.normalize('.' + (p.endsWith('/') ? p + 'index.html' : p)), seg = rel.split(path.sep);
   if (seg[0] === 'server' || seg.some(s => s.startsWith('.') && s !== '.')) { res.writeHead(404); return res.end('Not found'); }   // never expose server/, data or dotfiles
   const f = path.resolve(ROOT, rel);

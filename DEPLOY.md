@@ -14,6 +14,8 @@ Windows: double-click `start-server.bat`. Mac/Linux: `./start-server.sh`. Open h
 
 Already hosting the OS somewhere else (zip-to-site)? Open `windope-config.js` and set `window.WINDOPE_SERVER` to your server address. Also add that site's address as a redirect URI in your Azure app registration.
 
+**Clones and other sites using your server:** by default your server's Drift relay (`/sjt`, `/sjws`) accepts requests from any site, so a clone of MythOS on another address works with no setup. To lock it down, set the environment variable `SJ_ORIGINS` to `self` (only this server's own address) or to a comma separated list such as `https://my-clone.pages.dev,https://my-site.com`.
+
 Free hosts may sleep when idle (first load is slow) and some wipe files on restart, so the Render disk in `render.yaml` keeps accounts and info.
 
 ## Updating from a zip (unpack workflow)
@@ -44,23 +46,8 @@ People who signed in to MythOS with a Microsoft account get a one-tap "Use my Xb
 - Your Azure app registration must allow personal Microsoft accounts (the default `common` setting in `windope-config.js` does).
 - A Microsoft account with no Xbox profile gets a short message instead.
 
-## Assistant (AI) key
-The key is never in the OS files. It only lives on the server, as an environment variable (on Render: Environment tab).
-
-Option A (simplest, uses OpenRouter directly, the same provider as your clean-api):
-- `OPENROUTER_API_KEY` your OpenRouter key
-- `AI_MODEL` optional, default `anthropic/claude-sonnet-4.6`
-
-Option B (use your hosted clean-api as the middle step):
-- `AI_BASE` your API address ending in `/v1`, like `https://my-api.onrender.com/v1`
-- `AI_KEY` the `API_KEY` you set on that API
-- `AI_MODEL` an OpenRouter model name, like `anthropic/claude-sonnet-4.6`
-
-Also optional: `AI_RPM` requests per minute per person (default 20).
-The Assistant app sends chats to `/ai` on the MythOS server, which adds the key and relays the answer.
-- `AI_ORIGINS` optional, extra website addresses allowed to use the Assistant (comma separated). By default only your own MythOS address can.
-
-Privacy: the server relays each chat and keeps nothing. It does not save messages or log what people write. Chat history stays in each person's own browser. The AI provider (OpenRouter and the model's company) does receive the messages to answer them, so check their data settings.
+## Assistant (MythGPT)
+MythGPT, which runs the Aether 0.1 model, needs no key and no server setting. It runs one small language model (plus a small image model when a picture is attached) inside the person's own browser: the model downloads once (about 400 MB, or about 1 GB on computers with a graphics chip), is kept by the browser, and then works offline. Nothing the person types is sent to your server.
 
 ## Free hosting on Render (no paid disk)
 `render.yaml` is set to the free plan and has no disk. Render's free plan erases the server's files whenever it sleeps or redeploys, so accounts and Messages history are saved to a free Upstash Redis database instead:
@@ -82,7 +69,7 @@ Usage info (`/insights`) is stored in a temporary file and resets on restart on 
 - Drift uses Scramjet in the browser (service worker `/sw.js`). The server only makes the network requests: `/sjt` for pages and files, `/sjws` for WebSockets, `/fav` for site icons. Drift only ever opens sites through Scramjet. If Scramjet can't start (server unreachable, blocked service worker, engine files missing) Drift shows a "Scramjet isn't running" page that says why, with a Try again button, instead of loading the site some other way.
 - **Using your own clone (no windope.onrender.com needed).** Nothing in MythOS points at windope.onrender.com: Drift talks to the server in Settings > Accounts, else `WINDOPE_SERVER` in `windope-config.js`, else the address MythOS was loaded from.
   - *MythOS and the server on the same address* (the normal Render/Replit/`node server/server.js` setup): nothing to set. Deploy your own copy and open it.
-  - *MythOS on one address, your server on another* (for example a static host or zip-to-site copy plus your own Render service): set `WINDOPE_SERVER` in `windope-config.js` to your server's address, and on the server set `SJ_ORIGINS` to the address MythOS is loaded from (comma separate several, no path), for example `SJ_ORIGINS=https://my-site.com,https://my-clone.pages.dev`. Only listed addresses can use your relay.
+  - *MythOS on one address, your server on another* (for example a static host or zip-to-site copy plus your own Render service): set `WINDOPE_SERVER` in `windope-config.js` to your server's address, and leave `SJ_ORIGINS` unset: then every clone of MythOS can use your Drift relay. To restrict it, set `SJ_ORIGINS` to `self` or to the addresses allowed (comma separate several, no path), for example `SJ_ORIGINS=https://my-site.com,https://my-clone.pages.dev`.
   - The site that shows MythOS must serve the whole folder from its root (`/scramjet`, `/controller`, `/sw.js`) over https (or localhost). A service worker can't run from a sub-folder like `user.github.io/repo/`, so use a custom domain or the root of a host.
   - If an old copy of MythOS saved your old server address in Settings > Accounts, clear that box or it will keep pointing there.
   - To get your own `*.onrender.com` name, change `name: windope` in `render.yaml` before you create the Blueprint.
