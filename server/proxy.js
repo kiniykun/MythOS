@@ -445,4 +445,104 @@ function crx(req, res) {
   })(first, 0);
 }
 
-module.exports = { sjt, sjws, handle, frameCheck, netease, deezer, lyrics, favicon, crx };
+/* ---------- Music search: /api/music/search?q=&limit=&offset=&source=youtube,openwhyd,genius,audius ---------- */
+const _ms = new Map();
+const msStr = s => String(s == null ? '' : s).replace(/[\u0000-\u001f]/g, '').trim();
+const msUrl = u => { u = msStr(u); if (u.startsWith('//')) u = 'https:' + u; return /^https?:\/\//.test(u) ? u.replace(/^http:/, 'https:') : ''; };
+async function msJson(url, opt) {
+  const r = await fetch(url, Object.assign({ signal: AbortSignal.timeout(8000) }, opt, { headers: Object.assign({ 'User-Agent': 'Mozilla/5.0 (MythOS)', Accept: 'application/json' }, opt && opt.headers) }));
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+function msWalk(o, fn) { if (o && typeof o === 'object') { fn(o); Object.values(o).forEach(v => msWalk(v, fn)); } }
+function msTrack(source, x) {
+  return { id: source + ':' + x.id, source, title: msStr(x.title), artist: msStr(x.artist), album: msStr(x.album), coverUrl: msUrl(x.coverUrl),
+    duration: Math.round(+x.duration || 0), sourceUrl: msUrl(x.sourceUrl), youtubeId: /^[\w-]{11}$/.test(x.youtubeId || '') ? x.youtubeId : '', streamUrl: msUrl(x.streamUrl) };
+}
+const MS_SOURCES = {
+  async youtube(q) {
+    const version = '1.' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '.01.00';
+    // two filtered searches: official songs, then videos (where most underground uploads are)
+    const ask = params => msJson('https://music.youtube.com/youtubei/v1/search?prettyPrint=false', { method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://music.youtube.com' },
+      body: JSON.stringify({ context: { client: { clientName: 'WEB_REMIX', clientVersion: version, hl: 'en', gl: 'US' } }, query: q, params }) });
+    const res = await Promise.allSettled([ask('EgWKAQIIAWoKEAkQBRAKEAMQBA=='), ask('EgWKAQIQAWoKEAkQChAFEAMQBA==')]);
+    if (res.every(r => r.status === 'rejected')) throw res[0].reason;
+    const out = [];
+    res.forEach(r => r.status === 'fulfilled' && msWalk(r.value, o => {
+      const it = o.musicResponsiveListItemRenderer; if (!it) return;
+      let id = it.playlistItemData && it.playlistItemData.videoId;
+      if (!id) msWalk(it.overlay, v => { if (!id && v.watchEndpoint) id = v.watchEndpoint.videoId; });
+      const col = i => { const c = (it.flexColumns || [])[i]; const t = c && c.musicResponsiveListItemFlexColumnRenderer.text; return ((t && t.runs) || []).map(a => a.text).join(''); };
+      const parts = col(1).split(' • ').filter(p => !/^(Song|Video)$/.test(p));
+      const time = parts.find(p => /^(\d+:)?\d{1,2}:\d{2}$/.test(p));
+      const thumbs = ((((it.thumbnail || {}).musicThumbnailRenderer || {}).thumbnail || {}).thumbnails) || [];
+      if (!id || !col(0)) return;
+      out.push(msTrack('youtube', { id, youtubeId: id, title: col(0), artist: parts[0], album: parts.slice(1).find(p => p !== time && !/ (views|plays)$/.test(p)),
+        duration: time ? time.split(':').reduce((a, n) => a * 60 + +n, 0) : 0,
+        coverUrl: ((thumbs[thumbs.length - 1] || {}).url || '').replace(/=w\d+-h\d+/, '=w500-h500'), sourceUrl: 'https://music.youtube.com/watch?v=' + id }));
+    }));
+    return out;
+  },
+  async openwhyd(q) {
+    const j = await msJson('https://openwhyd.org/search?q=' + encodeURIComponent(q) + '&format=json');
+    const out = [];
+    msWalk(j, p => {
+      if (typeof p.eId !== 'string' || !p.name) return;
+      const yt = (/^\/yt\/([\w-]{11})/.exec(p.eId) || [])[1], cut = String(p.name).split(/ [-–—] /);
+      let cover = String(p.img || ''); if (cover.startsWith('/') && !cover.startsWith('//')) cover = 'https://openwhyd.org' + cover;
+      const src = (p.src && p.src.id && /^https?:/.test(p.src.id) && p.src.id) || (yt ? 'https://www.youtube.com/watch?v=' + yt : 'https://openwhyd.org/c/' + p._id);
+      out.push(msTrack('openwhyd', { id: p._id || p.eId, youtubeId: yt, title: cut.length > 1 ? cut.slice(1).join(' - ') : p.name, artist: cut.length > 1 ? cut[0] : '',
+        coverUrl: cover, duration: p.duration, sourceUrl: src }));
+    });
+    return out;
+  },
+  async genius(q) {
+    const j = await msJson('https://genius.com/api/search/multi?q=' + encodeURIComponent(q));
+    const out = [];
+    (((j.response || {}).sections) || []).forEach(s => (s.hits || []).forEach(h => {
+      const x = h.result; if (h.type !== 'song' || !x) return;
+      out.push(msTrack('genius', { id: x.id, title: x.title, artist: (x.primary_artist || {}).name || x.artist_names, coverUrl: x.song_art_image_thumbnail_url, sourceUrl: x.url }));
+    }));
+    return out;
+  },
+  async audius(q, limit, offset) {
+    const base = 'https://discoveryprovider.audius.co/v1/tracks/';
+    const j = await msJson(base + (q ? 'search?query=' + encodeURIComponent(q) + '&' : 'trending?') + 'limit=' + limit + '&offset=' + offset + '&app_name=MythOS');
+    return (j.data || []).filter(x => x.is_streamable !== false).map(x => msTrack('audius', { id: x.id, title: x.title, artist: (x.user || {}).name,
+      coverUrl: (x.artwork || {})['480x480'] || (x.artwork || {})['150x150'], duration: x.duration,
+      sourceUrl: x.permalink ? 'https://audius.co' + x.permalink : '', streamUrl: base + x.id + '/stream?app_name=MythOS' }));
+  }
+};
+const _msRate = new Map();
+async function music(req, res) {
+  const reply = (code, o) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Access-Control-Allow-Origin': '*' }); res.end(JSON.stringify(o)); };
+  if (req.method !== 'GET') return reply(405, { error: 'GET only.' });
+  const who = req.socket.remoteAddress || 'x', now = Date.now();
+  let rate = _msRate.get(who); if (!rate || now - rate.t > 6e4) { if (_msRate.size > 2000) _msRate.clear(); _msRate.set(who, rate = { t: now, n: 0 }); }
+  if (++rate.n > 240) return reply(429, { error: 'Too many searches. Wait a minute.' });   // high: a whole school can share one address
+  const s = new URL(req.url, 'http://x').searchParams;
+  const q = msStr(s.get('q')).slice(0, 150), limit = Math.min(Math.max(parseInt(s.get('limit'), 10) || 25, 1), 50), offset = Math.min(Math.max(parseInt(s.get('offset'), 10) || 0, 0), 500);
+  let names = (s.get('source') || Object.keys(MS_SOURCES).join(',')).split(',').filter(n => Object.prototype.hasOwnProperty.call(MS_SOURCES, n));
+  if (!q) names = names.filter(n => n === 'audius');   // no search text: Audius trending
+  const key = JSON.stringify([q, limit, offset, names]), saved = _ms.get(key);
+  if (saved && saved.t > now) return reply(200, saved.o);
+  const res4 = await Promise.allSettled(names.map(n => MS_SOURCES[n](q, limit, offset)));
+  const sources = {}, lists = [];
+  res4.forEach((r, i) => {
+    sources[names[i]] = r.status === 'fulfilled' ? 'ok' : 'error';
+    if (r.status === 'rejected') console.log('Music search (' + names[i] + '):', r.reason.message);
+    else lists.push(r.value.filter(t => t.title).slice(0, limit));
+  });
+  if (names.length && !lists.length) return reply(502, { error: 'No music source answered.', sources });
+  // take turns between sources, playable songs before Genius (details only), and drop duplicates
+  const mixed = [];
+  for (let i = 0; i < limit; i++) lists.forEach(l => l[i] && mixed.push(l[i]));
+  mixed.sort((a, b) => (a.source === 'genius') - (b.source === 'genius'));
+  const seen = new Set(), results = mixed.filter(t => { const k = (t.title + '|' + t.artist).toLowerCase().replace(/[^\p{L}\p{N}|]+/gu, ''); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, limit);
+  const out = { query: q, results, sources };
+  if (lists.length === names.length) { if (_ms.size > 300) _ms.delete(_ms.keys().next().value); _ms.set(key, { t: now + 3e5, o: out }); }
+  reply(200, out);
+}
+
+module.exports = { music, sjt, sjws, handle, frameCheck, netease, deezer, lyrics, favicon, crx };

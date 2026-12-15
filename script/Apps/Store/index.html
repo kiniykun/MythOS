@@ -228,11 +228,26 @@ function render(){var c=cur,m=$('main');m.innerHTML='<div class="fade">'+P[c.pag
 function fetchApp(a){if(a.html!=null)return Promise.resolve({text:a.html});return fetch(a.src).then(function(r){if(!r.ok)throw new Error('Download failed');return /\.zip$/i.test(a.src)?r.blob().then(function(b){return{blob:b}}):r.text().then(function(t){return{text:t}})})}
 function doUp(id){var a=A(id);if(!a||!a.builtin||upg[id])return;upg[id]=1;refreshBtns();if(cur&&cur.page==='updates')render();
  parent.MythosApps.update(a.builtin).then(function(r){delete upg[id];toast(a.name+' updated'+(r&&r.running?'. Close and reopen it to use the new version.':''));try{parent.showNotification('Update complete',a.name+' is now up to date.')}catch(e){}if(cur&&cur.page==='updates')render();else refreshBtns()},function(e){delete upg[id];toast('Couldn\u2019t update '+a.name+': '+(e&&e.message||e));if(cur&&cur.page==='updates')render();else refreshBtns()})}
+var AI_PRE="import {pipeline,env} from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1';env.allowLocalModels=false;const F={};function prog(p){if(p.status==='progress'&&p.file){F[p.file]={l:p.loaded||0,t:p.total||0};let l=0,t=0;for(const k in F){l+=F[k].l;t+=F[k].t}postMessage({type:'p',l:l,t:t})}}self.onmessage=async e=>{const m=e.data;try{let g;try{g=await pipeline('text-generation',m.model,{device:m.gpu?'webgpu':'wasm',dtype:m.gpu?'q4f16':'q4',progress_callback:prog})}catch(x){if(!m.gpu&&m.model===m.small)throw x;for(const k in F)delete F[k];g=await pipeline('text-generation',m.small,{device:'wasm',dtype:'q4',progress_callback:prog})}try{await g.dispose()}catch(x){}postMessage({type:'d'})}catch(err){postMessage({type:'e',text:String(err&&err.message||err)})}};";
+/* downloads the same Aether files MythGPT uses into the browser cache, so the app is ready the first time it opens */
+function prefetchAI(onP,alive){return new Promise(function(done){
+ var small=false;try{small=localStorage.getItem('ai_small')==='1'}catch(e){}
+ var gpu=!!navigator.gpu,S='onnx-community/Qwen2.5-0.5B-Instruct',B='onnx-community/Qwen2.5-1.5B-Instruct',w,top=0,last=Date.now(),iv;
+ function end(ok){clearInterval(iv);try{w.terminate()}catch(e){}done(ok)}
+ try{w=new Worker(URL.createObjectURL(new Blob([AI_PRE],{type:'text/javascript'})),{type:'module'})}catch(e){return done(false)}
+ w.onmessage=function(e){var m=e.data;last=Date.now();if(m.type==='p'&&m.t>1){top=Math.max(top,m.l/m.t);onP(Math.min(.99,top))}else if(m.type==='d')end(true);else if(m.type==='e')end(false)};
+ w.onerror=function(){end(false)};
+ iv=setInterval(function(){if(!alive())end(false);else if(Date.now()-last>240000)end(false)},1000);
+ w.postMessage({model:(!small&&gpu)?B:S,small:S,gpu:gpu})})}
 function get(id){var a=A(id);if(!a||a.soon||dl[id]!=null)return;if(!parent.AppHost){toast('Installing isn’t available here');return}dl[id]=0;refreshBtns();
  var t=setInterval(function(){dl[id]=Math.min(88,dl[id]+7+Math.random()*9);refreshBtns()},230);
- if(a.builtin){setTimeout(function(){clearInterval(t);if(dl[id]==null)return;delete dl[id];
+ if(a.builtin){setTimeout(function(){clearInterval(t);if(dl[id]==null)return;var doInstall=function(){if(dl[id]==null)return;delete dl[id];
   parent.MythosApps.installPkg(a.builtin).then(function(){var g=false;if(a.builtin==='xbox'){try{g=parent.xboxWallet.grant()}catch(e){}}
-   toast(a.builtin==='xbox'?(g?'Xyth installed. 10,000 tokens added!':'Xyth installed'):a.name+' installed');if(cur&&cur.page==='updates')render();else refreshBtns()},function(e){toast('Couldn\u2019t install '+a.name+': '+(e&&e.message||e));if(cur&&cur.page==='updates')render();else refreshBtns()})},1500);return}
+   toast(a.builtin==='xbox'?(g?'Xyth installed. 10,000 tokens added!':'Xyth installed'):a.name+' installed');if(cur&&cur.page==='updates')render();else refreshBtns()},function(e){toast('Couldn\u2019t install '+a.name+': '+(e&&e.message||e));if(cur&&cur.page==='updates')render();else refreshBtns()})};
+  if(a.builtin==='ai'&&navigator.onLine!==false){toast('Downloading the Aether model (one time only)\u2026');try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+   dl[id]=2;refreshBtns();var lastP=2;
+   prefetchAI(function(p){if(dl[id]==null)return;var v=Math.round(2+p*94);if(v>lastP){lastP=v;dl[id]=v;refreshBtns()}},function(){return dl[id]!=null}).then(function(ok){if(dl[id]==null)return;if(!ok)toast('Couldn\u2019t download the model right now. MythGPT will download it the first time you open it.');doInstall()})}
+  else doInstall()},1500);return}
  var fin=function(oid,msg){clearInterval(t);var was=dl[id]!=null;delete dl[id];if(!was){if(oid&&parent.AppHost)parent.AppHost.uninstall(oid);return}if(oid){inst[id]=oid;saveInst();toast(a.name+' installed')}else toast(msg||'Couldn’t install '+a.name);if(cur&&cur.page==='updates')render();else refreshBtns()};
  setTimeout(function(){fetchApp(a).then(function(r){if(dl[id]==null)return;dl[id]=96;refreshBtns();
   if(r.text!=null)return parent.AppHost.installText(a.name+'.html',r.text,false).then(function(o){fin(o)});

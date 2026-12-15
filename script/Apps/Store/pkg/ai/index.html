@@ -1,7 +1,7 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>MythGPT</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-:root{--accent:#4cc2ff;--bg:#212121;--side:#171717;--hov:rgba(255,255,255,.07);--act:rgba(255,255,255,.1);--fill:#2f2f2f;--fg:#ececec;--mut:#9b9b9b;--line:rgba(255,255,255,.1);--code:#0d0d0d;--btn:#ececec;--btnfg:#111;
+:root{--accent:#4cc2ff;--bg:#34343a;--side:#2a2a2f;--hov:rgba(255,255,255,.09);--act:rgba(255,255,255,.14);--fill:#42424a;--fg:#f2f2f4;--mut:#b4b4bc;--line:rgba(255,255,255,.14);--code:#24242a;--btn:#ececec;--btnfg:#111;
  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--mono:ui-monospace,"Cascadia Code",Consolas,Menlo,monospace}
 html.light{--bg:#fff;--side:#f9f9f9;--hov:rgba(0,0,0,.05);--act:rgba(0,0,0,.08);--fill:#f4f4f4;--fg:#0d0d0d;--mut:#6b6b6b;--line:rgba(0,0,0,.1);--code:#f6f6f6;--btn:#0d0d0d;--btnfg:#fff}
 *{box-sizing:border-box;margin:0;padding:0;outline:none;-webkit-tap-highlight-color:transparent}
@@ -139,6 +139,8 @@ html.light #lg1,html.light #lg2,html.light .g img{filter:invert(1)}
 <script>
 var P=window.parent||window,$=function(i){return document.getElementById(i)};
 try{var SC=P.sysConfig||{};document.documentElement.style.setProperty('--accent',SC.accent||'#4cc2ff');if(SC.theme==='light')document.documentElement.classList.add('light')}catch(e){}
+try{var syncTheme=function(){document.documentElement.classList.toggle('light',P.document.documentElement.classList.contains('light'))};syncTheme();new MutationObserver(syncTheme).observe(P.document.documentElement,{attributes:true,attributeFilter:['class']})}catch(e){}
+try{var MP=(P.sysConfig||{}).mythgptPrefs;if(MP){if(!localStorage.getItem('ai_pers')&&MP.pers)localStorage.setItem('ai_pers',JSON.stringify(MP.pers));if(localStorage.getItem('ai_nsfw')==null&&MP.nsfw!=null)localStorage.setItem('ai_nsfw',MP.nsfw?'1':'0');if(localStorage.getItem('ai_small')==null&&MP.small!=null)localStorage.setItem('ai_small',MP.small?'1':'0')}}catch(e){}
 function asset(n){try{var pk=P._PKG&&P._PKG.ai;if(pk&&pk[n])return pk[n]}catch(e){}try{return new URL('script/Apps/Store/pkg/ai/'+n,P.location.href).href}catch(e){return n}}
 ['lg1','lg2'].forEach(function(i){$(i).src=asset('ai.png')});
 var user=(P.sysConfig&&P.sysConfig.userName)||'You';try{var pp=JSON.parse(localStorage.getItem('ai_pers')||'{}');if(pp.name)user=pp.name}catch(e){}$('who').textContent=user;$('av').textContent=user.charAt(0).toUpperCase();
@@ -324,9 +326,17 @@ function fb(t){var x=document.createElement('textarea');x.value=t;document.body.
 function sidebar(on){document.body.classList.toggle('hide',!on);$('show').style.display=on?'none':''}
 $('hide').onclick=function(){sidebar(false)};$('show').onclick=function(){sidebar(true)};
 $('gear').onclick=$('model').onclick=function(){$('pn').value=pers.name||'';$('pt').value=pers.tone||'';$('pa').value=pers.about||'';$('pc').value=pers.custom||'';$('psm').checked=smallOnly;$('pnf').checked=nsfwOn;$('ov').classList.add('on')};
-$('cx').onclick=function(){$('ov').classList.remove('on')};$('ov').onclick=function(e){if(e.target===this)this.classList.remove('on')};
+$('cx').onclick=function(){try{liveSave()}catch(e){}$('ov').classList.remove('on')};$('ov').onclick=function(e){if(e.target===this)this.classList.remove('on')};
 ['pn','pa','pc'].forEach(function(i){$(i).onkeydown=function(e){e.stopPropagation();if(e.key==='Escape')$('cx').click()}});
 $('cs').onclick=function(){nsfwOn=$('pnf').checked;try{localStorage.setItem(NK,nsfwOn?'1':'0')}catch(e){}var ns=$('psm').checked;if(ns!==smallOnly){smallOnly=ns;try{localStorage.setItem(SMK,ns?'1':'0')}catch(e){}try{worker().postMessage({type:'load',model:textModel(),small:M_SMALL,gpu:!!navigator.gpu})}catch(e){}}pers={name:$('pn').value.trim(),tone:$('pt').value,about:$('pa').value.trim(),custom:$('pc').value.trim()};try{localStorage.setItem(PK,JSON.stringify(pers))}catch(e){}if(pers.name){$('who').textContent=pers.name;$('av').textContent=pers.name.charAt(0).toUpperCase()}$('ov').classList.remove('on')};
+/* settings save the moment you change them (no need to press Save), and a copy is kept in the OS settings */
+function liveSave(){nsfwOn=$('pnf').checked;try{localStorage.setItem(NK,nsfwOn?'1':'0')}catch(e){}
+ var ns=$('psm').checked;if(ns!==smallOnly){smallOnly=ns;try{localStorage.setItem(SMK,ns?'1':'0')}catch(e){}try{worker().postMessage({type:'load',model:textModel(),small:M_SMALL,gpu:!!navigator.gpu})}catch(e){}}
+ pers={name:$('pn').value.trim(),tone:$('pt').value,about:$('pa').value.trim(),custom:$('pc').value.trim()};try{localStorage.setItem(PK,JSON.stringify(pers))}catch(e){}
+ try{P.updateSysSetting('mythgptPrefs',{pers:pers,nsfw:nsfwOn,small:smallOnly})}catch(e){}
+ if(pers.name){$('who').textContent=pers.name;$('av').textContent=pers.name.charAt(0).toUpperCase()}}
+['pn','pt','pa','pc','pnf','psm'].forEach(function(i){$(i).addEventListener('input',liveSave);$(i).addEventListener('change',liveSave)});
+window.addEventListener('pagehide',function(){try{liveSave()}catch(e){}});
 $('clr').onclick=function(){chats=[];cur=null;save();draw();side();$('ov').classList.remove('on')};
 var SUG=[['Write a message','<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/></svg>','Help me write a polite message to a friend who I haven’t talked to in a while.'],['Explain something','<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>','Explain how the internet works in simple terms.'],['Plan my day','<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>','Help me plan a productive day with breaks.'],['Help with code','<svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>','Show me how to reverse a string in JavaScript.']];
 $('chips').innerHTML=SUG.map(function(s,i){return'<button data-s="'+i+'">'+s[1]+s[0]+'</button>'}).join('');

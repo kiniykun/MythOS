@@ -1,1 +1,1 @@
-window.OS_DISK_VERSION={"version": "1.4.39", "build": 47, "released": "2026-12-14", "notes": "Myth Music: new song sources, animated covers, and a calm dark look for songs without a cover. New MythGPT icon. Drift now searches with Brave."};
+window.OS_DISK_VERSION={"version": "1.4.41", "build": 49, "released": "2026-12-15", "notes": "MythGPT: lighter, easier-on-the-eyes dark look, follows light/dark mode live, and its settings now save instantly. MythGPT now downloads its Aether model while the Store installs it. Update check is more reliable."};

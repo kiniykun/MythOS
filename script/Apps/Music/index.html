@@ -819,13 +819,18 @@ var MS=(function(){
     return{name:ti+(ar?' - '+ar:''),remote:1,preview:0,src:neUrl(x.id),ne:x.id,dur:Math.round((x.duration||x.dt||0)/1000),m:{title:ti,artist:ar,album:dec(al.name),coverUrl:''}}}).filter(Boolean)})}
  /* song details (album picture) for a NetEase song, only used when Deezer has no cover */
  function neDetail(id){return neGet('https://music.163.com/api/song/detail?ids=%5B'+id+'%5D').then(function(j){var s0=j&&j.songs&&j.songs[0],u=s0&&(s0.album&&s0.album.picUrl||s0.al&&s0.al.picUrl)||'';return u?https(u)+(u.indexOf('?')<0?'?param=600y600':''):''})}
- /* Audius: free full songs. Trending when there is no search. */
- function audius(q,n,off){q=String(q||'').trim();var u=AUD+'/tracks/'+(q?'search?query='+encodeURIComponent(q)+'&':'trending?')+'limit='+(n||24)+'&offset='+(off||0)+'&app_name='+APP;
-  return jget2(u,9000).then(function(d){var A=d&&d.data;if(!Array.isArray(A))return undefined;return A.filter(function(x){return x.is_streamable!==false}).map(aT)})}
- function aT(x){var a=x.artwork||{},u=x.user&&x.user.name||'';return{name:x.title+(u?' - '+u:''),remote:1,preview:0,src:AUD+'/tracks/'+x.id+'/stream?app_name='+APP,dur:x.duration||0,m:{title:x.title,artist:u,album:'',coverUrl:a['480x480']||a['1000x1000']||a['150x150']||''}}}
+ /* search goes through the MythOS server (/api/music/search), never straight to the music sites */
+ function srv(q,n,source,off){var u=srvB()+'/api/music/search?q='+encodeURIComponent(String(q||'').trim())+'&limit='+(n||24)+'&offset='+(off||0)+'&source='+source;
+  return jget2(u,12000).then(function(d){var A=d&&d.results;if(!Array.isArray(A))return undefined;
+   return A.map(function(x){return{name:x.title+(x.artist?' - '+x.artist:''),remote:1,preview:0,yt:x.youtubeId||'',src:x.streamUrl||x.sourceUrl,dur:x.duration||0,m:{title:x.title,artist:x.artist,album:x.album||'',coverUrl:x.coverUrl}}})})}
+ function audius(q,n,off){return srv(q,n,'audius',off)}
+ /* Genius only knows song details, so find something playable when one is picked */
+ function isLookup(t){return!t.yt&&/^https:\/\/genius\.com\//.test(t.src||'')}
+ function lookup(t){var m=t.m||{},nt=nzs(m.title),na=nzs(m.artist);
+  return srv((m.title+' '+m.artist).trim(),10,'youtube,audius').then(function(L){return(L||[]).filter(function(x){var xt=nzs(x.m.title),xa=nzs(x.m.artist+x.m.title);return nt&&xt&&(xt.indexOf(nt)>-1||nt.indexOf(xt)>-1)&&(!na||xa.indexOf(na)>-1)})[0]||null})}
  var STAGES=[function(q,n){return meting(q,n,'netease')},function(q,n){return meting(q,n,'migu')},function(q,n){return ne(q,n)}].concat(['tencent','kugou','kuwo'].map(function(sv){return function(q,n){return meting(q,n,sv)}}));
- /* one search: the first service that has the song wins */
- function chain(q,n){return(function go(i){if(i>=STAGES.length)return Promise.resolve([]);return STAGES[i](q,n).then(function(l){return l&&l.length?l:go(i+1)})})(0)}
+ /* one search: the server asks YouTube Music, Openwhyd and Genius together (Audius has its own section) */
+ function chain(q,n){return srv(q,n,'youtube,openwhyd,genius').then(function(l){return l||[]})}
  /* Discover with no search: a few popular artists */
  function popular(){return Promise.all(['Taylor Swift','The Weeknd','Drake','Bad Bunny'].map(function(a){return chain(a,6)})).then(function(ls){var out=[],seen={};for(var k=0;k<6;k++)ls.forEach(function(l){var x=l&&l[k];if(x&&!seen[x.src]){seen[x.src]=1;out.push(x)}});return out.length?out:undefined})}
  /* when a song will not play, find the same song on another service */
@@ -840,7 +845,7 @@ var MS=(function(){
   var own=t&&t.lrc?lrcText(t.lrc).then(function(l){return l?[lcand(n.title,n.artist,l,'Meting')]:[]}):Promise.resolve([]);
   return own.then(function(o){if(o.length)return o;
    return meting(q,4,'netease').then(function(L){return L.length?L:meting(q,4,'migu')}).then(function(L){return Promise.all(L.filter(function(x){return x.lrc}).map(function(x){return lrcText(x.lrc).then(function(l){return l?lcand(x.m.title,x.m.artist,l,'Meting'):null})}))}).then(function(a){return a.filter(Boolean)})})}
- return{chain:chain,popular:popular,audius:audius,alt:alt,lyrics:lyrics,neDetail:neDetail,neUrl:neUrl}})();
+ return{isLookup:isLookup,lookup:lookup,chain:chain,popular:popular,audius:audius,alt:alt,lyrics:lyrics,neDetail:neDetail,neUrl:neUrl}})();
 function altSource(t){return MS.alt(t)}
 function startAudio(u,t,i){var done=0;au.onerror=function(){if(cur===i&&!done){done=1;fallback(t,i)}};
  var pr=au.src=u,pp=au.play();if(pp&&pp.catch)pp.catch(function(e){if(cur!==i||done)return;if(e&&e.name==='NotAllowedError')return;if(e&&e.name==='AbortError')return;done=1;fallback(t,i)})}
@@ -924,6 +929,7 @@ function show(t,meta){meta=meta||{};if(t&&meta&&(meta.title||meta.artist||meta.c
  list()}
 function play(i){if(i<0||i>=Q.length)return;cur=i;var t=Q[i];lastCover=null;if(t.remote&&ac&&!t.yt)swapAudio();show(t);try{HIST.start(t,i)}catch(e){}
  if(t.yt){YTM.start(t,i);LY.track(t,t.m||{});return}YTM.stop();
+ if(MS.isLookup(t)){au.pause();MS.lookup(t).then(function(h){if(cur!==i)return;if(!h){toast('Couldn’t find a playable version of that song');return}t.src=h.src;t.yt=h.yt;t.dur=h.dur;play(i)});return}
  resolve(t).then(function(u){if(cur!==i)return;if(!u){if(t.remote){fallback(t,i);LY.track(t,t.m||{});return}$('lcdt').innerHTML='This file could not be found.<small>'+esc(clean(t.name))+'</small>';return}if(t.remote)startAudio(u,t,i);else{au.src=u;au.play().catch(function(){})}
   if(t.remote){LY.track(t,t.m||{});return}
   getBlob(t).then(function(b){if(cur!==i)return;if(!b){LY.track(t,{});return}return id3(b).then(function(m){if(m&&!m.cover&&t.blob&&!(t.m&&t.m.coverUrl))saveCover(t,b);else if(m&&m.cover&&t.blob)saveCover(t,b);if(cur===i){show(t,m);LY.track(t,t.m||m)}})})})}

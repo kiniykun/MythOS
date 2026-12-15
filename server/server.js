@@ -225,6 +225,7 @@ function serveFile(req, res, file) {
   fs.stat(file, (e, st) => {
     if (e || !st.isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
     const h = { 'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Content-Length': st.size, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-cache' };
+    if (/[\\/]version\.(json|js)$/.test(file)) h['Access-Control-Allow-Origin'] = '*';
     if (file.startsWith(PUB)) { h['Content-Security-Policy'] = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors *; base-uri 'none'; form-action 'none'"; h['Referrer-Policy'] = 'no-referrer'; }
     res.writeHead(200, h); if (req.method === 'HEAD') return res.end(); const rs = fs.createReadStream(file); rs.on('error', () => res.destroy()); res.on('close', () => rs.destroy()); rs.pipe(res);
   });
@@ -247,6 +248,7 @@ function handle(req, res) {
   if (p === '/fc') return guardRoute(() => require('./proxy').frameCheck(req, res), req, res);
   if (p === '/fav') return guardRoute(() => require('./proxy').favicon(req, res), req, res);   // real site icons for Drift shortcuts
   if (p === '/api/crx') { if (req.method !== 'GET') { res.writeHead(405); return res.end(); } if (limited('crx:' + ip(req), 25, 6e5)) { res.writeHead(429, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Too many tries. Wait a few minutes and try again.'); } hit('crx:' + ip(req)); return guardRoute(() => require('./proxy').crx(req, res), req, res); }   // real extensions for Drift
+  if (p === '/api/music/search') return guardRoute(() => require('./proxy').music(req, res), req, res);   // Music song search (YouTube Music, Openwhyd, Genius, Audius)
   if (p.startsWith('/api/')) return guardRoute(() => api(req, res, p), req, res);
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
   if (p === '/insights') { res.writeHead(301, { Location: '/insights/' }); return res.end(); }
