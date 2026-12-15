@@ -78,4 +78,9 @@ Usage info (`/insights`) is stored in a temporary file and resets on restart on 
 
 ## Music: Deezer
 - Music uses Deezer's free public API (no key) for artist photos, artist pages and missing cover art. Deezer sends no CORS headers, so the server relays it at `/dz` (only `api.deezer.com`, cached for an hour). Without the server, Music falls back to JSONP, so it still works on static hosting.
-- Deezer only gives 30 second clips. Playing a song from an artist page finds the full song in the music service and keeps Deezer's cover and artist photo on it; if no full song is found it plays the 30 second clip.
+- Deezer only gives 30 second clips, so Music never plays them. Playing a song from an artist page finds the full song in the music services and keeps Deezer's cover and artist photo on it.
+
+## Music: songs, lyrics and animated covers
+- Songs come from the Meting API (`api.i-meto.com`, `api.injahow.cn`, `api.qijieya.cn`), NetEase Cloud Music and Audius. Lyrics come from LRCLIB, with the lyrics of those services as backup.
+- `music.163.com` doesn't answer browsers, so the server relays it at `/ne` (only search, song details and lyrics, cached for ten minutes).
+- Animated covers use `artwork.m8tec.top`. If a song has no animated cover, the Deezer still cover stays.

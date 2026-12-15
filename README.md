@@ -16,6 +16,7 @@ A full desktop experience that lives in your browser. Grand Opening edition.
 - Built-in apps for everyday use, including messages to chat with friends
 - Myth Music remembers what you play: a Play again row and Recommended for you picks based on your favourite artists, right on Discover
 - Myth Music finds songs through several services, and switches to a backup on its own when one is down
+- Myth Music shows animated album covers when there is one, and a clean dark cover when there isn't
 - MythOS Store for apps and games, including MythTV for movies and series
 - Apps update from the Store whenever they change, and the Store checks for you
 - An Xbox app with its own MythOS Store page, My games, controller support, and X-button support on PlayStation controllers

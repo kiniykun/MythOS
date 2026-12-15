@@ -318,12 +318,18 @@ function frameCheck(req, res) {
   hop(u);
 }
 
-/* Jamendo lookups for the Music app, in case the browser can't reach api.jamendo.com directly */
-function jamendo(req, res) {
+/* NetEase Cloud Music for the Music app (search, song details, lyrics). music.163.com doesn't answer browsers, so the server asks on their behalf. */
+const _ne = new Map();
+function netease(req, res) {
   let u; try { u = new URL(new URL(req.url, 'http://x').searchParams.get('u')); } catch (e) { res.writeHead(400); return res.end('{}'); }
-  if (u.protocol !== 'https:' || u.hostname !== 'api.jamendo.com' || !u.pathname.startsWith('/v3.0/')) { res.writeHead(400); return res.end('{}'); }
-  https.get(u, { headers: { 'User-Agent': 'MythOS' }, timeout: 9000 }, r => {
-    res.writeHead(r.statusCode || 502, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); r.pipe(res);
+  if (u.protocol !== 'https:' || u.hostname !== 'music.163.com' || !['/api/search/get', '/api/search/get/web', '/api/song/detail', '/api/song/lyric'].includes(u.pathname)) { res.writeHead(400); return res.end('{}'); }
+  const H = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'private, max-age=600' };
+  const hit = _ne.get(u.href); if (hit && hit.t > Date.now()) { res.writeHead(200, H); return res.end(hit.b); }
+  https.get(u, { headers: { 'User-Agent': 'Mozilla/5.0 (MythOS)', Referer: 'https://music.163.com/' }, timeout: 9000 }, r => {
+    const c = []; let n = 0;
+    r.on('data', d => { n += d.length; if (n > 2e6) return r.destroy(); c.push(d); });
+    r.on('end', () => { const b = Buffer.concat(c); if (r.statusCode === 200) { if (_ne.size > 400) _ne.delete(_ne.keys().next().value); _ne.set(u.href, { t: Date.now() + 6e5, b }); } res.writeHead(r.statusCode || 502, H); res.end(b); });
+    r.on('error', () => { if (!res.headersSent) res.writeHead(502); res.end('{}'); });
   }).on('error', () => { res.writeHead(502); res.end('{}'); }).on('timeout', function () { this.destroy(); });
 }
 
@@ -344,7 +350,7 @@ function deezer(req, res) {
 
 
 
-/* Extra lyrics sources for Music (NetEase and QQ Music). Browsers can't call these directly, so the server does it.
+/* Extra lyrics source for Music (NetEase Cloud Music). Browsers can't call these directly, so the server does it.
    Returns candidate songs with their lyrics; the Music app checks title, artist and length before using one. */
 const _lyC = new Map();
 async function lget(url, headers) {
@@ -365,20 +371,6 @@ async function lyNetease(q) {
   }));
   return out.filter(Boolean);
 }
-async function lyQQ(q) {
-  const H = { Referer: 'https://y.qq.com/' };
-  const s = jp(await lget('https://c.y.qq.com/soso/fcgi-bin/client_search_cp?format=json&n=5&p=1&cr=1&new_json=1&w=' + encodeURIComponent(q), H));
-  const songs = (s && s.data && s.data.song && s.data.song.list || []).slice(0, 4);
-  const out = await Promise.all(songs.map(async x => {
-    const mid = x.songmid || x.mid; if (!mid) return null;
-    const l = jp(await lget('https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg?g_tk=5381&format=json&nobase64=1&songmid=' + mid, H));
-    let lrc = l && l.lyric || ''; lrc = lrc.replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n)).replace(/&apos;/g, "'").replace(/&amp;/g, '&');
-    if (!lrc || lrc.length < 30) return null;
-    const ar = (x.singer || []).map(a => a.name).join(', ');
-    return { trackName: x.songname || x.name || x.title, artistName: ar, duration: x.interval || 0, syncedLyrics: /\[\d+:\d+/.test(lrc) ? lrc : '', plainLyrics: /\[\d+:\d+/.test(lrc) ? '' : lrc, srcName: 'QQ Music' };
-  }));
-  return out.filter(Boolean);
-}
 async function lyrics(req, res) {
   const origin = req.headers.origin || '', host = req.headers.host || '';
   const okO = String(process.env.AI_ORIGINS || '').split(',').map(x => x.trim()).filter(Boolean);
@@ -391,8 +383,7 @@ async function lyrics(req, res) {
   if (!title) return done(400, { results: [] });
   const q = (artist + ' ' + title).trim(), ck = q.toLowerCase(), hit = _lyC.get(ck);
   if (hit && Date.now() - hit.t < 36e5) return done(200, { results: hit.r });
-  const got = await Promise.all([lyNetease(q).catch(() => []), lyQQ(q).catch(() => [])]);
-  const results = [].concat(got[0], got[1]);
+  const results = await lyNetease(q).catch(() => []);
   if (_lyC.size > 500) _lyC.clear(); _lyC.set(ck, { t: Date.now(), r: results });
   done(200, { results });
 }
@@ -423,7 +414,7 @@ function favicon(req, res) {
     res.writeHead(200, { 'Content-Type': o.type, 'Content-Length': o.body.length, 'Cache-Control': 'public, max-age=604800', 'X-Content-Type-Options': 'nosniff', 'Access-Control-Allow-Origin': '*' }); res.end(o.body);
   };
   const hit = FAVMEM.get(h); if (hit && hit.t > Date.now()) return send(hit.o);
-  const c = ['https://' + h + '/favicon.ico', 'https://icons.duckduckgo.com/ip3/' + h + '.ico', 'https://www.google.com/s2/favicons?sz=128&domain=' + encodeURIComponent(h)];
+  const c = ['https://' + h + '/favicon.ico', 'https://www.google.com/s2/favicons?sz=128&domain=' + encodeURIComponent(h)];
   (function next(i) {
     if (i >= c.length) { FAVMEM.set(h, { t: Date.now() + 600000, o: null }); return send(null); }
     getImg(c[i], 0, o => { if (o && o !== 'big') { if (FAVMEM.size > 500) FAVMEM.clear(); FAVMEM.set(h, { t: Date.now() + 86400000, o }); return send(o); } next(i + 1); });
@@ -454,4 +445,4 @@ function crx(req, res) {
   })(first, 0);
 }
 
-module.exports = { sjt, sjws, handle, frameCheck, jamendo, deezer, lyrics, favicon, crx };
+module.exports = { sjt, sjws, handle, frameCheck, netease, deezer, lyrics, favicon, crx };

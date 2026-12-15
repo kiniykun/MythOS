@@ -4,7 +4,7 @@
    compares. When you publish a new version, bump BOTH the build in version.json and
    OS_VERSION below. Anyone still running an older copy sees an "update available" notice. */
 (function(){
-var CUR={version:'1.4.35',build:43};
+var CUR={version:'1.4.39',build:47};
 window.OS_VERSION=CUR;
 function diskVersion(){return new Promise(function(ok,no){delete window.OS_DISK_VERSION;var s=document.createElement('script');s.src='version.js?t='+Date.now();s.onload=function(){s.remove();window.OS_DISK_VERSION?ok(window.OS_DISK_VERSION):no(new Error('version.js is empty.'))};s.onerror=function(){s.remove();no(new Error('Couldn’t read version.js next to index.html. Put the whole MythOS folder together, or set an Update source in Settings.'))};document.head.appendChild(s)})}
 var FILES=['index.html','style.css','script.js','extras.js','inline-apps.js','update.js','sysupdate.js','winx.js','windope-config.js','lockscreen.js','lockscreen.css','version.json','version.js','app-rev.js','app-rev.json','Icons/feedback.png','Icons/favicon.png','Icons/boot/ball.gif','Icons/ai.png','Icons/favicon.png','Icons/ai.png','Icons/favicon.png','script/Apps/Browser/index.html'];

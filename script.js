@@ -10,7 +10,7 @@ var APPS = {
     'music': {title: 'Myth Music', path: 'script/Apps/Music/index.html', pkg: 'music', icon: 'Icons/music.svg', pinned: true},
     'browser': {title: 'Drift', path: 'script/Apps/Browser/index.html', icon: 'Icons/drift.png', pinned: true},
     'xbox': {title: 'Xyth', path: 'pkg:xbox', pkg: 'xbox', icon: 'Icons/xbox.png', pinned: true},
-    'ai': {title: 'MythGPT', path: 'pkg:ai', pkg: 'ai', icon: 'Icons/ai.png?v=2', pinned: true},
+    'ai': {title: 'MythGPT', path: 'pkg:ai', pkg: 'ai', icon: 'Icons/ai.png?v=3', pinned: true},
     'carrot': {title: 'Minecraft Launcher', path: 'pkg:carrot', pkg: 'carrot', icon: 'Icons/carrot.png', pinned: true},
     'roblox': {title: 'Roblox', path: 'pkg:roblox', pkg: 'roblox', icon: 'Icons/roblox.png', pinned: true},
     'mythtv': {title: 'MythTV', path: 'pkg:mythtv', pkg: 'mythtv', icon: 'Icons/mythtv.svg', pinned: true},
@@ -69,7 +69,7 @@ window.MythosPkg=(function(){
   remove:function(id){ready[id]=null;try{var a=BUILTIN_APPS[id];if(a)delete _INLINE_APPS[a.path];if(window._PKG)delete _PKG[id];if(window._PKGS)delete _PKGS[id]}catch(e){}return tx('readwrite',function(o){return o.delete(id)}).catch(function(){})}
  };return P})();
 /* Store app versions: bump an app's number here when its files change. Installed copies below that number show "Update" in the Store. */
-var APP_VER={ai:'2.3.1',xbox:'1.4.8',mythtv:'1.0.1',carrot:'1.0.2',roblox:'1.0.0',music:'1.0.1',youtube:'1.0.0',messages:'1.0.0'};
+var APP_VER={ai:'2.3.1',xbox:'1.4.8',mythtv:'1.0.1',carrot:'1.0.2',roblox:'1.0.0',music:'1.0.2',youtube:'1.0.0',messages:'1.0.0'};
 function _vc(a,b){a=String(a).split('.');b=String(b).split('.');for(var i=0;i<3;i++){var x=+a[i]||0,y=+b[i]||0;if(x!==y)return x<y?-1:1}return 0}
 function _vget(){try{return JSON.parse(localStorage.getItem('app_ver_v1')||'{}')}catch(e){return{}}}
 function _vset(id,v){try{var m=_vget();m[id]=v;localStorage.setItem('app_ver_v1',JSON.stringify(m))}catch(e){}}

@@ -1,1 +1,1 @@
-window.OS_DISK_VERSION={"version": "1.4.35", "build": 43, "released": "2026-12-14", "notes": "Startup logo is the blue ball. Update screen is the newest one."};
+window.OS_DISK_VERSION={"version": "1.4.39", "build": 47, "released": "2026-12-14", "notes": "Myth Music: new song sources, animated covers, and a calm dark look for songs without a cover. New MythGPT icon. Drift now searches with Brave."};

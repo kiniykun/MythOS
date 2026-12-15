@@ -242,7 +242,7 @@ function handle(req, res) {
   if (p === '/sjt') return guardRoute(() => require('./proxy').sjt(req, res), req, res);   // Scramjet transport relay
   if (p === '/px') return guardRoute(() => require('./proxy').handle(req, res), req, res);   // Drift browser proxy
   if (p === '/lyr') return guardRoute(() => require('./proxy').lyrics(req, res), req, res);   // more lyrics sources for Music
-  if (p === '/jam') return guardRoute(() => require('./proxy').jamendo(req, res), req, res);   // Jamendo lookups for Music
+  if (p === '/ne') return guardRoute(() => require('./proxy').netease(req, res), req, res);   // NetEase Cloud Music lookups for Music
   if (p === '/dz') return guardRoute(() => require('./proxy').deezer(req, res), req, res);   // Deezer artist photos and covers for Music
   if (p === '/fc') return guardRoute(() => require('./proxy').frameCheck(req, res), req, res);
   if (p === '/fav') return guardRoute(() => require('./proxy').favicon(req, res), req, res);   // real site icons for Drift shortcuts
